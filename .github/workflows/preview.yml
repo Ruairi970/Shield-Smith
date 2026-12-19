@@ -1,0 +1,56 @@
+name: Package ShieldSmith preview
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing draft release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check release destination
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9][[:alnum:].-]*$ ]]
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - name: Install pinned dependencies and test
+        run: |
+          npm ci --ignore-scripts
+          npm test
+      - name: Build the portable Windows and offline browser packages
+        run: |
+          npm run windows
+          git archive HEAD --prefix=ShieldSmith/ --format=zip -o release/ShieldSmith-Source.zip
+          mkdir -p release/browser/ShieldSmith
+          cp -R docs examples README.md release/browser/ShieldSmith/
+          cp dist/index.html release/browser/ShieldSmith/ShieldSmith.html
+          (cd release/browser && zip -qr ../ShieldSmith-Browser.zip ShieldSmith)
+          cd release
+          for archive in ShieldSmith-*.zip; do unzip -tq "$archive"; done
+          sha256sum ShieldSmith-*.zip > SHA256SUMS.txt
+      - name: Attach packages to draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" release/ShieldSmith-*.zip release/SHA256SUMS.txt
