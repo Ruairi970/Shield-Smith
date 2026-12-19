@@ -1,0 +1,81 @@
+{
+  "app": "ShieldSmith",
+  "version": 1,
+  "design": {
+    "id": "0ab7e84d-16a4-4d1b-9b24-0d421ecb416c",
+    "name": "House Valemont",
+    "bg": {
+      "kind": "pattern",
+      "file": "pattern_vertical_split_01.dds",
+      "source": "Base game",
+      "colors": [
+        "#193969",
+        "#992334"
+      ]
+    },
+    "layers": [
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "6e202b6e-71fa-49f0-88f7-159d50863cf0",
+        "x": 0.18,
+        "y": 0.17,
+        "w": 0.13,
+        "h": 0.13,
+        "angle": 0,
+        "colors": [
+          "#E8B957"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "4010d168-d321-4d3a-bf2e-72372fdba3cc",
+        "x": 0.82,
+        "y": 0.17,
+        "w": 0.13,
+        "h": 0.13,
+        "angle": 0,
+        "colors": [
+          "#E8B957"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "9443c190-9b03-45d3-83df-43a12dcf1076",
+        "x": 0.5,
+        "y": 0.819,
+        "w": 0.13,
+        "h": 0.13,
+        "angle": 0,
+        "colors": [
+          "#E8B957"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_lion_rampant.dds",
+        "source": "Base game",
+        "id": "49269bc5-b0be-4fe9-9b0a-c6a2a15dbcdb",
+        "x": 0.506,
+        "y": 0.445,
+        "w": 0.72,
+        "h": 0.72,
+        "angle": 0,
+        "colors": [
+          "#E8B957",
+          "#DA7336"
+        ],
+        "mask": []
+      }
+    ]
+  },
+  "view": {}
+}

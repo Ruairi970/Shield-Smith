@@ -1,0 +1,36 @@
+{
+  "app": "ShieldSmith",
+  "version": 1,
+  "design": {
+    "id": "cda476d0-6021-418f-885a-7e4b7c1fda8f",
+    "name": "House Hawthorne",
+    "bg": {
+      "kind": "pattern",
+      "file": "pattern__solid_designer.dds",
+      "source": "Base game",
+      "colors": [
+        "#164536"
+      ]
+    },
+    "layers": [
+      {
+        "kind": "colored",
+        "file": "ce_stag.dds",
+        "source": "Base game",
+        "id": "73c5e5a8-5f2f-43f3-b747-3eab9993ef37",
+        "x": 0.5,
+        "y": 0.48,
+        "w": 0.9,
+        "h": 0.9,
+        "angle": 0,
+        "colors": [
+          "#FFE8A2",
+          "#E8B957",
+          "#E8B957"
+        ],
+        "mask": []
+      }
+    ]
+  },
+  "view": {}
+}

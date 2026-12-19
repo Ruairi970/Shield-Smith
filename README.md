@@ -1,0 +1,49 @@
+# ShieldSmith
+
+An offline coat of arms editor for Crusader Kings III. This is an unsigned, unofficial Windows x64 preview build. It has been tested with synthetic content and under Linux Electron. Windows startup, Paradox Launcher discovery on real PCs and the final result in CK3 still need verification.
+
+[Download ShieldSmith for Windows or browser](https://github.com/Ruairi970/Shield-Smith/releases) · [Compatibility](docs/Compatibility.md) · [Test results](docs/Verification.md)
+
+![ShieldSmith editor with the House Valemont design and symbol library](docs/ShieldSmith-Preview.png)
+
+## Start on Windows 10 or 11
+
+1. Download `ShieldSmith-Windows-x64.zip` from [Releases](https://github.com/Ruairi970/Shield-Smith/releases). Extract the whole Windows ZIP to a new folder in your user files. Keep the contents together.
+2. Open `ShieldSmith.exe`. The runtime is included. Windows may identify the publisher as unknown. Only run files from a source you trust.
+3. Start with the displayed arms or use **File → New design**. Three sample projects are in `examples`.
+
+**Game content** at the bottom left says **Starter** until a game library is found. Starter images are independent drawings mapped to documented base-game filenames. Their shapes, margins, paint, colours and details can differ in CK3. Choose **Locate Crusader Kings III** and select the main game folder for real artwork. **Linked** means local game files were indexed. It does not certify compatibility.
+
+## Make a design
+
+* Click a **Background**, then add **Symbols** by clicking or dragging. Try searching for “dragon”, “blade” or “night”. Click the star on a tile to favourite it. Right-click to add tags or choose a local name.
+* Click a visible part of a symbol to reveal its handles. Drag a corner to resize or use the circular handle to rotate. Hold Shift for 15-degree increments. Hold Alt to ignore snapping. Use the hand or Space and drag to pan. Scroll to zoom.
+* Pick a colour in **Properties**. Hover for a preview. Use **Replace throughout design** to change every matching colour reference. The CK3 palette includes loaded named colours.
+* **More options** has exact position, independent width and height, and **Show on** for divided fields. **Arrange & mirror** creates copies with adjustable spacing. Select multiple symbols with Shift, or press Ctrl+A. Use Ctrl+G for grouping and Alt-click a layer to select an individual member.
+* Drag layers to change stacking. Hidden layers stay in the project and are omitted from CK3 output. Locks, groups, zoom, preview shape, lighting and frame are editor settings.
+* Under **Designs**, pick an example, recent design or installed house. **Cadet branch** makes editable variations. **Combine** uses another example or recent project. Open a second house once to make it available. Double-click a section to edit it and use **Return to design** to go back.
+* The shield view is a styled preview. Switch to **Flat** for the square artwork. Use the eye beside the shape selector to check small icons.
+
+## Import and apply
+
+1. In CK3, open an editable house, dynasty or title's coat of arms editor. Choose **Copy to Clipboard**.
+2. In ShieldSmith, use **File → Paste from CK3**, then **Read clipboard** or Ctrl+V in the field. Open a compatible text file with Ctrl+O or drag it into the app. Unknown fields are kept where possible. For imported text use **File → Save original text** to recover the source.
+3. Save a portable project with Ctrl+S. Click **Use in CK3**, review any dependencies and click **Copy to CK3**.
+4. In your campaign, choose a house, dynasty or title you have permission to customise. Open the coat of arms editor and select **Paste from Clipboard**. Inspect it before confirming. Keep a separate game save when experimenting. Access and labels can vary by version and campaign.
+5. For **Save CK3 file**, copy the full text into the clipboard to paste it later. The game is not expected to open an arbitrary text file. If the in-game editor simplifies divided sections, keep the project and use the optional named definition for authoring a separate mod. Mod definitions belong in the mod's common/coat_of_arms/coat_of_arms folder. Use the exact house or title key.
+
+ShieldSmith never writes to your saves, game, Workshop, launcher database or mod configuration. This build does not directly patch campaigns.
+
+## Recovery and shortcuts
+
+Use Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z to walk through edits. Escape cancels dragging. Use Ctrl+C/V/D for selection copy, paste and duplicate, arrows to nudge, Shift for larger steps and Delete to remove. **File → Projects & versions** restores recent states. Autosave runs after a short pause and is local to the app profile. Keep project files for long-term storage or transfers. A project stores references. It does not bundle the game or any mod.
+
+## Other ways to run
+
+To use the browser edition, extract `ShieldSmith-Browser.zip` and open `ShieldSmith.html` in a current Chromium browser. If clipboard access is blocked, use the text file or paste manually. Folder access is session-only in browsers. Select an unpacked game or mod folder through **Game content**. Automatic Steam scanning, ZIPs and the launcher database are desktop features. Project files can move between builds.
+
+## Developer quick start
+
+The source distribution includes a lockfile. Use Node.js 24 and npm. Run `npm ci` and `npm run build` for the single HTML file in dist. Run `npm start` for Electron or `npm run dev` for a local browser server on port 3000. See [Engineering](docs/Engineering.md) for verification and Windows packaging. A first build needs package downloads. The editor runs offline.
+
+See [Compatibility](docs/Compatibility.md), [Verification](docs/Verification.md) and [Research](docs/Research.md) for limitations. For artwork licence terms see [Illustrations](docs/Illustrations.md) and the per-asset metadata in the source. Starter art includes WappenWiki illustrations under CC BY-NC-SA 3.0. Use them and their adaptations only for non-commercial purposes with attribution and the applicable share-alike terms. CK3 and all installed mod artwork belong to their respective owners.
