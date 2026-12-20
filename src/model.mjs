@@ -126,6 +126,21 @@ const titles = {
   rosetta_06: 'Rosette',
   ship_lymphad: 'Sailing ship',
 }
+// Documented base game identifiers. These geometric previews are drawn by the
+// editor. Linked game content replaces them like the other starter symbols.
+const ordinaries = [
+  ['ordinary_chevron_5', 'Chevron'],
+  ['ordinary_bend_dexter_5', 'Bend'],
+  ['ordinary_saltire_5', 'Saltire'],
+  ['bendlet', 'Bendlet'],
+  ['per_bend', 'Per bend', 2],
+  ['per_saltire', 'Per saltire', 2],
+  ['per_fess_indented', 'Indented division', 2],
+  ['fretty', 'Fretty', 2],
+  ['ordinary_chevron_3', 'Three chevronels'],
+  ['ordinary_pall_5', 'Pall'],
+  ['ordinary_pile', 'Pile'],
+]
 export const starter = [
   ...stock.map(([art, file, bounds, slots]) => ({
     kind: 'colored',
@@ -137,6 +152,14 @@ export const starter = [
     name: titles[file.slice(3, -4)] || clean(file),
   })),
   { kind: 'colored', file: blockFile, name: 'Solid block', slots: 1, category: 'Shapes', block: true },
+  ...ordinaries.map(([geometry, name, slots = 1]) => ({
+    kind: 'colored',
+    file: 'ce_' + geometry + '.dds',
+    geometry,
+    name,
+    slots,
+    category: 'Ordinaries',
+  })),
   ...Object.entries(patterns).map(([key, [name, slots]]) => ({
     kind: 'pattern',
     pattern: key,

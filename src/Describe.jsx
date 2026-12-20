@@ -2,9 +2,16 @@ import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Feather, Lock, RefreshCw } from 'lucide-react'
 import { Modal, Thumb, useApp } from './ui.jsx'
 import { localDesigner } from './suggest.mjs'
-import { validate } from './script.mjs'
-import { prepare, failed } from './render.mjs'
+import { failed } from './render.mjs'
+import { roll, usable } from './houses.mjs'
+import { suggestShields, pageOf } from './proofs.mjs'
 
+const styles = [
+  ['sigil', 'House sigil', 0],
+  ['classic', 'Traditional', 8],
+  ['ornate', 'Ornate', 2],
+  ['minimal', 'Minimal', 3],
+]
 const stories = [
   [
     'Northern explorer',
@@ -29,6 +36,37 @@ export function Describe({ close }) {
     [busy, B] = useState(false),
     [error, E] = useState('')
   const [prior, P] = useState([])
+  const [style, setStyle] = useState('sigil')
+  const previews = styles.every(([, , i]) => usable(roll[i], db, failed))
+  const [pages, setPages] = useState([])
+  const [page, setPage] = useState(0)
+  const [picks, setPicks] = useState([])
+  const used = new Set(pages.flatMap((batch) => batch.map((c) => c.key)))
+  const more = result?.pool.filter((c) => !used.has(c.key)) || []
+  async function browse(delta) {
+    E('')
+    const target = page + delta
+    let batch = pages[target]
+    if (!batch) {
+      B(true)
+      try {
+        batch = await pageOf(more, db, view.shape)
+        if (!batch.length) throw Error('unavailable')
+        setPages([...pages, batch])
+      } catch {
+        E('No further designs could be loaded. Check the active game content.')
+        return
+      } finally {
+        B(false)
+      }
+    }
+    R({ ...result, candidates: batch })
+    setPage(target)
+    const remembered = picks.slice()
+    remembered[page] = selected
+    setPicks(remembered)
+    S(remembered[target] ?? 0)
+  }
   const item = result?.candidates[selected]
   const locks = root.layers.filter((l) => l.locked).length
   async function suggest(refine) {
@@ -42,12 +80,10 @@ export function Describe({ close }) {
         failed,
         lockBackground: keep,
         previous,
+        style: refine ? previous.style : style,
+        shape: view.shape,
       })
-      const next = localDesigner.generate(req, db, { failed })
-      await Promise.all(next.candidates.map((c) => prepare(c.design, view.shape)))
-      next.candidates = next.candidates.filter(
-        (c) => !validate(c.design, db.catalog, db.colors, failed, db.local).errors.length,
-      )
+      const next = await suggestShields(req, db, view.shape)
       if (!next.candidates.length) {
         E(
           next.warnings.join(' ') ||
@@ -55,7 +91,10 @@ export function Describe({ close }) {
         )
         return
       }
-      P(refine ? [...prior, { result, selected }].slice(-8) : [])
+      P(refine ? [...prior, { result, selected, pages, page, keep, picks }].slice(-8) : [])
+      setPicks([])
+      setPages([next.candidates])
+      setPage(0)
       R(next)
       S(0)
       C('')
@@ -100,6 +139,22 @@ export function Describe({ close }) {
                 {title}
               </button>
             ))}
+          </div>
+          <div className="styleChooser">
+            <h3>Design style</h3>
+            <div role="group" aria-label="Design style">
+              {styles.map(([id, label, index]) => (
+                <button
+                  key={id}
+                  aria-pressed={style === id}
+                  onClick={() => setStyle(id)}
+                  disabled={busy}
+                >
+                  {previews && <Thumb design={roll[index]} px={124} shape={view.shape} />}
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="row">
             <label className="check">
@@ -152,7 +207,7 @@ export function Describe({ close }) {
             {result.symbolism && <small className="meaning">{result.symbolism}</small>}
             <small>{db.local ? 'Linked library' : 'Starter artwork'}</small>
           </div>
-          <div className="choiceGrid">
+          <div className="choiceGrid" style={{ '--options': result.candidates.length }}>
             {result.candidates.map((c, i) => (
               <button
                 className={'choice ' + (selected === i ? 'picked' : '')}
@@ -176,6 +231,27 @@ export function Describe({ close }) {
               </button>
             ))}
           </div>
+          {(pages.length > 1 || more.length > 0) && (
+            <div className="browseDesigns">
+              <button disabled={busy || !page} onClick={() => browse(-1)}>
+                <ArrowLeft />
+                Previous
+              </button>
+              <span>Set {page + 1}</span>
+              <button
+                disabled={busy || (!more.length && page === pages.length - 1)}
+                onClick={() => browse(1)}
+              >
+                More designs
+                <ArrowRight />
+              </button>
+            </div>
+          )}
+          {item.adjusted && (
+            <small className="caution">
+              Some requested colours were adjusted for contrast. You can edit them in Properties.
+            </small>
+          )}
           {result.warnings.map((w) => (
             <small className="caution" key={w}>
               {w}
@@ -187,7 +263,7 @@ export function Describe({ close }) {
               aria-label="Refine the selected design"
               value={change}
               maxLength={600}
-              placeholder="Try “make it darker”, “add a crown” or “remove the star”…"
+              placeholder="Try “add a crown”, “use a chevron” or “make it darker”…"
               onChange={(e) => C(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && change.trim() && !busy) suggest(true)
@@ -207,6 +283,10 @@ export function Describe({ close }) {
               <button
                 disabled={busy}
                 onClick={() => {
+                  setPicks(prior.at(-1).picks)
+                  setPages(prior.at(-1).pages)
+                  setPage(prior.at(-1).page)
+                  K(prior.at(-1).keep)
                   R(prior.at(-1).result)
                   S(prior.at(-1).selected)
                   P(prior.slice(0, -1))

@@ -4,11 +4,17 @@ ShieldSmith 1.0 is an unsigned preview. The build environment is Linux x64 with 
 
 ## Automated evidence
 
-* **23 Node tests passed.** Cases include a recursive parser, malformed input, typed colours, repeated and textured emblems, negative scale, inheritance, nested data and unknown attributes, canonical round trips, history, locked cadets, search, every arrangement and division, dependency errors and missing content. Fixtures cover uncompressed DDS, BC1, BC2, BC3, pattern and emblem channels, launcher SQLite selection, secondary Steam libraries, DLC ZIPs, load order, replace_path, stale content, and a 12,000-asset synthetic catalogue.
+* **29 Node tests passed.** Cases include a recursive parser, malformed input, typed colours, repeated and textured emblems, negative scale, inheritance, nested data and unknown attributes, canonical round trips, history, locked cadets, search, every arrangement and division, dependency errors and missing content. Fixtures cover uncompressed DDS, BC1, BC2, BC3, pattern and emblem channels, launcher SQLite selection, secondary Steam libraries, DLC ZIPs, load order, replace_path, stale content, and a 12,000-asset synthetic catalogue.
 * **Browser workflows passed in headless Chromium.** The suite exercises initial design, search and recolouring, mirrored arrangements, grouping, clipboard and file import, house modification, cadets, section editing, mod selection, export, deletion recovery, and reopening a project after removing a required mod. It also checks click-through transparency, direct drag, single undo, corner scaling, rotation, zoom, grid, 2048 px PNGs, and local recovery.
 * **Visual evidence.** The 256 px styled example was compared against a checked-in ShieldSmith fixture with an allowed mean absolute error of three byte levels. A flat render after script export and reimport matched exactly. A separate mirrored DDS fixture with a left-field mask matched three expected RGBA samples before and after reimport. These are application regressions and analytic checks. The fixture is not a CK3 screenshot.
 * **Desktop smoke test.** Linux Electron 41.10.7 in a virtual X display loaded the offline editor, accessed its native clipboard, discovered an isolated Steam library, decoded synthetic game and Workshop textures and exported the modded symbol reference. The Windows application uses the same frontend and desktop modules. OS-specific behaviour is unverified.
 * **Community examples.** Three public sample scripts from jaynoe/ck3-heraldry-creator under test/fixtures (designer-random, designer-rotated and emblem-default-colors) parsed as seven, seven and one layers respectively. The second serialisation matched the first in each case. Their textures are not redistributed.
+
+## Preview 3 checks
+
+* All twelve [house sigils](House-sigils.png) passed validation and retained identical script text through both project save/reopen and CK3 text export/reimport. Tests cover paired masks, mirrored and rotated asymmetric artwork, palette contrast, different styles, layout requests and missing geometric assets.
+* The browser selected a style, compared two sets with distinct layouts, restored the previous selection, simplified a design and exported it. The library search found House Moonholt by its wolf. Its script contained the moon disc, wolf and star in order.
+* Visual review compared large and 36 px shields for a range of stories. The additional 40 px rendering check estimates legibility in the editor. It cannot predict every game frame, shader or playset.
 
 ## Preview 2 checks
 

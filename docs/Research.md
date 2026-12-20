@@ -22,3 +22,14 @@ The Windows app uses Electron, Node workers and a sandboxed React renderer. This
 * [Heraldry Creator](https://github.com/jaynoe/ck3-heraldry-creator) combines a model with the user's installed playset. Its [search](https://github.com/jaynoe/ck3-heraldry-creator/blob/main/src/core/ai/search.ts), [refinement](https://github.com/jaynoe/ck3-heraldry-creator/blob/main/src/core/ai/refine.ts) and [geometry checks](https://github.com/jaynoe/ck3-heraldry-creator/blob/main/src/core/ai/checks.ts) illustrate the value of limiting suggestions to real emblems and validating placements. ShieldSmith handles interpretation locally and ranks rule-based compositions. No model, account or network connection is needed.
 
 These references informed development. They do not establish game compatibility for this build. See [image import](Image-import.md) for the user workflow and [assistant roadmap](Roadmap.md) for the remaining gaps.
+
+## Designing a memorable house sigil
+
+The visual benchmark for Preview 3 was the house heraldry of *Game of Thrones*. The descriptions in A Wiki of Ice and Fire suggest several ways to tell a family story with very few elements.
+
+* [Arryn](https://awoiaf.westeros.org/index.php/House_Arryn) uses the moon to frame a bird. A disc or crescent can bring two separate motifs together into one shape. House Moonholt uses the round moon behind a running wolf.
+* [Connington](https://awoiaf.westeros.org/index.php/House_Connington) pairs opposing griffins with reversed colours. A second way to show the same tension is to let one animal cross a divided field and change colour at the seam. ShieldSmith groups the two masked halves for editing.
+* [Tully](https://awoiaf.westeros.org/index.php/House_Tully) gives the fish a river through the treatment of the field. House Saltspire places a beacon tower over two serrated bands of surf.
+* [Dayne](https://awoiaf.westeros.org/index.php/House_Dayne) pairs a sword with a falling star. [Corbray](https://awoiaf.westeros.org/index.php/House_Corbray) repeats ravens and hearts. A repeated detail, a striking alignment or a single shared outline can communicate the relationship between figures.
+
+The twelve example houses are original compositions. No franchise artwork or AGOT assets are bundled. The [community charge measurements](https://github.com/Nambers/ck3-heraldry/blob/main/src/charges.ts) informed the extra ordinary and division identifiers and their preview proportions. Line widths, edges and repeating patterns in the starter library are approximations. Linking the installed library lets the editor work with actual game textures. Comparing the result with a campaign still requires CK3.

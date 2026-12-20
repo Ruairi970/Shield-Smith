@@ -82,6 +82,51 @@ function decodeWorker(buf, file, thumb) {
     worker.postMessage({ buf, file, thumb, id: job })
   })
 }
+// Preview-only masks based on the published proportions in the research notes.
+// Keep the game channels separate so the same tint path works with installed DDS.
+function geometryTexture(a) {
+  const c = canvas(512),
+    g = ctx(c)
+  g.scale(512, 512)
+  g.fillStyle = g.strokeStyle = '#000080'
+  if (a.slots === 2) {
+    g.fillRect(0, 0, 1, 1)
+    g.fillStyle = g.strokeStyle = '#00ff80'
+  }
+  const key = a.geometry
+  const line = (width, ...points) => {
+    g.beginPath()
+    for (const [x, y] of points) g.lineTo(x, y)
+    g.lineWidth = width
+    g.stroke()
+  }
+  if (key === 'per_bend') g.fill(new Path2D('M0 0L1 1H0Z'))
+  else if (key === 'per_saltire') g.fill(new Path2D('M0 0L1 1V0L0 1Z'))
+  else if (key === 'per_fess_indented') {
+    g.beginPath()
+    g.moveTo(0, 1)
+    for (let i = 0; i <= 8; i++) g.lineTo(i / 8, i % 2 ? 0.37 : 0.63)
+    g.lineTo(1, 1)
+    g.fill()
+  } else if (key === 'fretty') {
+    for (let i = -3; i <= 5; i++) {
+      const t = (60.5 + 195 * i) / 512
+      line(0.072, [0, t], [1, t + 1])
+      line(0.072, [0, t], [1, t - 1])
+    }
+  } else if (key === 'ordinary_chevron_5') line(0.2, [-0.1, 0.957], [0.5, 0.357], [1.1, 0.957])
+  else if (key === 'ordinary_chevron_3') {
+    for (const y of [0.13, 0.455, 0.78]) line(0.113, [-0.1, y + 0.6], [0.5, y], [1.1, y + 0.6])
+  } else if (key === 'ordinary_pall_5') {
+    line(0.2, [-0.1, -0.1], [0.5, 0.5], [1.1, -0.1])
+    line(0.2, [0.5, 0.48], [0.5, 1])
+  } else if (key === 'ordinary_pile') g.fill(new Path2D('M0 0H1L.5 .5Z'))
+  else {
+    line(key === 'bendlet' ? 0.105 : 0.2, [-0.1, -0.1], [1.1, 1.1])
+    if (key === 'ordinary_saltire_5') line(0.2, [-0.1, 1.1], [1.1, -0.1])
+  }
+  return c
+}
 async function loadTexture(a, thumb) {
   const k = (a.stamp || a.id) + (thumb ? 's' : 'l')
   if (raw.has(k)) return raw.get(k)
@@ -97,7 +142,8 @@ async function loadTexture(a, thumb) {
         if (img.width !== 256 || img.height !== 256) throw Error('Invalid image dimensions')
         c = canvas(256)
         ctx(c).drawImage(img, 0, 0)
-      } else if (a.block) {
+      } else if (a.geometry) c = geometryTexture(a)
+      else if (a.block) {
         c = canvas(16)
         const g = ctx(c)
         g.fillStyle = '#000080'
@@ -181,14 +227,14 @@ async function loadTexture(a, thumb) {
   pending.set(k, promise)
   return promise
 }
-export async function prepare(d, shape) {
+export async function prepare(d, shape, thumb = false) {
   const assets = new Set()
   each(d, (l) => {
     const a = assetFor(l, library)
     if (a && !a.icon?.tiles) assets.add(a)
   })
   if (library.has(shape)) assets.add(library.get(shape))
-  await Promise.all([...assets].map((a) => loadTexture(a, false)))
+  await Promise.all([...assets].map((a) => loadTexture(a, thumb)))
 }
 export async function iconPixels(l) {
   const im = await loadTexture(assetFor(l, library), false)

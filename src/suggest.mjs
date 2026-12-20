@@ -1,6 +1,8 @@
 import { brief } from './create.mjs'
-import { clone, ref, symbol, keyOf, uid, bounds, clamp } from './model.mjs'
-import { rgb, hex, resolve, serialize, validate } from './script.mjs'
+import { keyOf } from './model.mjs'
+import { resolve } from './script.mjs'
+import { generate } from './composition.mjs'
+import { lineage } from './livery.mjs'
 
 const paint = {
   'midnight blue': '#121F42',
@@ -14,6 +16,7 @@ const paint = {
   blue: '#215597',
   azure: '#215597',
   navy: '#12233F',
+  ivory: '#F4E8CA',
   silver: '#E4E9ED',
   argent: '#E4E9ED',
   white: '#FAF5E7',
@@ -133,6 +136,9 @@ const synonyms = {
   direwolf: 'wolf',
   lions: 'lion',
   drake: 'dragon',
+  wyrm: 'dragon',
+  wyrms: 'dragon',
+  direwolves: 'wolf',
   dragons: 'dragon',
   wyverns: 'wyvern',
   stars: 'star',
@@ -148,6 +154,7 @@ const synonyms = {
   boats: 'ship',
   boat: 'ship',
   ships: 'ship',
+  crescentmoon: 'crescent',
   moon: 'crescent',
   crescents: 'crescent',
   gryphon: 'griffin',
@@ -156,6 +163,7 @@ const synonyms = {
   axes: 'axe',
   eagles: 'eagle',
   crowns: 'crown',
+  crowned: 'crown',
 }
 const known =
   'lion wolf stag bear boar eagle raven falcon hawk owl horse swan dolphin fish stag snake serpent dragon wyvern griffin phoenix unicorn kraken cat hound fox tiger bat bull leopard stag sun star crescent rose rosette lily tree flower fleur sword axe hammer spear bow arrow crown anchor ship cross tower castle mountain shield heart key chalice wheel shell bell book anvil bridge oak'.split(
@@ -189,6 +197,8 @@ function indexAssets(db, tags, failed) {
   for (const a of db.catalog.values()) {
     if (
       !['colored', 'textured'].includes(a.kind) ||
+      a.geometry ||
+      a.block ||
       failed.has(a.id) ||
       a.id !== keyOf(a) ||
       !/^[-a-z0-9_. ]+\.(dds|tga|png)$/i.test(a.file)
@@ -199,6 +209,31 @@ function indexAssets(db, tags, failed) {
       words([a.name, tag?.name, tag?.tags, a.file.replace(/\.[^.]+$/, '')].join(' ')).map(canonical),
     )
     for (const key of keys) {
+      if (
+        [
+          'ordinary',
+          'pale',
+          'per',
+          'bend',
+          'bendlet',
+          'chevron',
+          'saltire',
+          'fretty',
+          'pile',
+          'pall',
+          'dexter',
+          'chief',
+          'split',
+          'three',
+          'solid',
+          'block',
+          'chevronels',
+          'mask',
+          'crossed',
+          'passant',
+        ].includes(key)
+      )
+        continue
       if (key.length < 3 || ignore.has(key) || Object.hasOwn(paint, key)) continue
       if (!index.has(key)) index.set(key, [])
       index.get(key).push(a)
@@ -206,16 +241,7 @@ function indexAssets(db, tags, failed) {
   }
   return index
 }
-const luminance = (c) =>
-  rgb(c).reduce((a, v, i) => a + [0.2126, 0.7152, 0.0722][i] * (v / 255) ** 2.2, 0)
-function contrast(a, b) {
-  const x = luminance(a) + 0.05,
-    y = luminance(b) + 0.05
-  return Math.max(x, y) / Math.min(x, y)
-}
-const darken = (c) => hex(rgb(c).map((v) => v * 0.64))
-const easy =
-  /\b(only|alone|single|simple|minimal\w*|restrained|clean|bold|distance|recognis\w*|recogniz\w*)\b/
+const easy = /\b(only|alone|single|simple|minimal\w*|restrained|clean)\b/
 const prominent = /\b(prominent|large|larger|bigger|emphasi\w*|dominant)\b/
 
 // The interpretation step can be replaced independently. Plans only store identifiers.
@@ -224,9 +250,36 @@ export function interpret(
   text,
   parent,
   db,
-  { tags = {}, failed = new Set(), lockBackground = false, previous } = {},
+  { tags = {}, failed = new Set(), lockBackground = false, previous, style, shape } = {},
 ) {
   const description = text.trim().toLowerCase().slice(0, 2400)
+  const look = /\b(ornate|intricate|elaborate|richly|decorated|opulent)\b/.test(description)
+    ? 'ornate'
+    : /\b(minimal\w*|plain|unadorned)\b/.test(description)
+      ? 'minimal'
+      : /\b(classic\w*|traditional|medieval)\b/.test(description)
+        ? 'classic'
+        : style || previous?.style || 'sigil'
+  const arrangement = [
+    [/\b(in a wheel|wheel of|threefold|whirl|circle of|circling)\b/, 'wheel'],
+    [/\b(moonrise|rising moon|full moon)\b/, 'moonrise'],
+    [/\b(tide|waves|surf|coast)\b/, 'tide'],
+    [/\b(pierc\w*|impal\w*|through|across|crossing)\b/, 'pierced'],
+    [/\b(crowned|wearing a crown)\b/, 'crowned'],
+    [/\b(counterchang\w*|reverse colours|split in two)\b/, 'counter'],
+    [/\b(chevron|mountain\w*|peak\w*)\b/, 'chevron'],
+    [/\b(chief|upper band)\b/, 'chief'],
+    [/\b(mirrored|twins?|facing each other)\b/, 'alliance'],
+    [/\b(diagonal|bend)\b/, 'bend'],
+    [/\b(halo|seal|roundel)\b/, 'seal'],
+    [/\b(constellation\w*)\b/, 'constellation'],
+    [/\b(saltire)\b/, 'sunburst'],
+    [/\b(lattice|woven|fretty)\b/, 'brocade'],
+    [/\b(three|trio)\b/, 'three'],
+  ].find(([pattern]) => {
+    const match = description.match(pattern)
+    return match && !negative(description, match.index)
+  })?.[1]
   const index = indexAssets(db, tags, failed)
   const cues = themes.filter((t) => {
     const match = t[1].exec(description)
@@ -270,6 +323,9 @@ export function interpret(
     const raw = m[0],
       word = canonical(raw)
     const key = index.has(word) || known.includes(word) ? word : word.replace(/s$/, '')
+    // A wheel may be the subject itself, or describe a circular arrangement.
+    if (key === 'wheel' && arrangement === 'wheel') continue
+    if (key === 'mountain' && arrangement === 'chevron' && !index.has(key)) continue
     if (ignore.has(key) || (!index.has(key) && !known.includes(key))) continue
     if (negative(description, m.index)) {
       exclude.add(key)
@@ -309,6 +365,14 @@ export function interpret(
     const extra = inferred.find((k) => !matched.has(k) && !exclude.has(k) && available(k).length)
     if (extra) motifs.push(extra)
   }
+  // Prefer the beast or building as the principal charge when a small attribute is named first.
+  if (
+    motifs.length >= 2 &&
+    ['crown', 'star', 'crescent', 'sun', 'heart', 'sword', 'key'].includes(motifs[0]) &&
+    !['crown', 'star', 'crescent', 'sun', 'heart', 'sword', 'key'].includes(motifs[1])
+  ) {
+    ;[motifs[0], motifs[1]] = [motifs[1], motifs[0]]
+  }
   const warning = []
   if (
     parent.layers.some(
@@ -321,6 +385,8 @@ export function interpret(
   if (
     previous &&
     !matched.size &&
+    !arrangement &&
+    look === previous.style &&
     !requested.length &&
     !exclude.size &&
     !easy.test(description) &&
@@ -352,8 +418,6 @@ export function interpret(
   const preferred = uniq([field, ...requested, ...inherited, ...(previous?.preferred || [])]).filter(
     (c) => c && !prohibited.has(c),
   )
-  const fieldChoices = preferred.filter((c) => !Object.values(accents).includes(c))
-  if (!fieldChoices.length) fieldChoices.push(...palette)
   const colors = uniq([
     field,
     ...requested,
@@ -368,7 +432,12 @@ export function interpret(
     motifs,
     assets,
     preferred,
-    fieldChoices,
+    style: look,
+    lineage: lineage(description, previous?.lineage),
+    arrangement,
+    round: shape === 'Round',
+    single: /\b(single|alone|one|only)\b/.test(description),
+    triple: /\b(three|trio)\b/.test(description),
     avoid: [...exclude],
     accents,
     prohibited: [...prohibited],
@@ -378,156 +447,11 @@ export function interpret(
     warning,
     story: theme?.[0] || previous?.story,
     emphasis: emphasis || previous?.emphasis,
-    minimal:
-      easy.test(description) ||
-      (!/\b(ornate|detailed|intricate)\b/.test(description) && previous?.minimal),
+    minimal: look === 'minimal' || (look !== 'ornate' && easy.test(description)),
     dark: /\b(darker|darken|grim)\b/.test(description),
     alternate: /\b(change|different|new)\b.*\b(field|background)\b/.test(description),
     focus: previous?.focus,
   })
-  return req
-}
-
-const centred = [0.5, 0.455, 0.625]
-const layouts = [
-  [
-    'High beacon',
-    [[0.5, 0.537, 0.522]],
-    [[0.5, 0.186, 0.19]],
-    'A single high mark draws the eye to the centre.',
-  ],
-  [
-    'Twin guards',
-    [[0.5, 0.49, 0.555]],
-    [
-      [0.205, 0.2, 0.174],
-      [0.795, 0.2, 0.174],
-    ],
-    'Two flanking marks frame the main figure.',
-  ],
-  [
-    'In constellation',
-    [[0.5, 0.49, 0.518]],
-    [
-      [0.202, 0.216, 0.134],
-      [0.5, 0.156, 0.145],
-      [0.798, 0.216, 0.134],
-      [0.5, 0.838, 0.108],
-    ],
-    'Small repeated marks surround a central figure.',
-  ],
-  [
-    'In balance',
-    [
-      [0.31, 0.36, 0.333],
-      [0.69, 0.36, 0.333],
-    ],
-    [[0.5, 0.69, 0.246]],
-    'A pair above a single mark gives the shield a clear point.',
-  ],
-  [
-    'At the heart',
-    [[0.5, 0.37, 0.52]],
-    [[0.5, 0.747, 0.19]],
-    'The lower mark follows the taper of the shield.',
-  ],
-  [
-    'At the summit',
-    [[0.5, 0.567, 0.422]],
-    [[0.5, 0.203, 0.235]],
-    'The upper mark takes a more prominent place.',
-  ],
-]
-const single = [
-  ['Single charge', [centred], [], 'One clear silhouette keeps the arms legible at a distance.'],
-  [
-    'In three',
-    [
-      [0.309, 0.32, 0.308],
-      [0.691, 0.32, 0.308],
-      [0.5, 0.638, 0.311],
-    ],
-    [],
-    'Three repeated figures follow the outline of the shield.',
-  ],
-  [
-    'In pale',
-    [
-      [0.5, 0.288, 0.342],
-      [0.5, 0.655, 0.319],
-    ],
-    [],
-    'A vertical pair emphasises the height of the shield.',
-  ],
-  [
-    'In fess',
-    [
-      [0.31, 0.415, 0.344],
-      [0.69, 0.415, 0.344],
-    ],
-    [],
-    'A level pair gives both sides equal weight.',
-  ],
-]
-function overlap(a, b) {
-  const dx = (a.w + b.w) / 2 - Math.abs(a.x - b.x),
-    dy = (a.h + b.h) / 2 - Math.abs(a.y - b.y)
-  return Math.max(0, dx) * Math.max(0, dy)
-}
-const fit = (asset, [x, y, span], colors) => {
-  const [left, top, right, bottom] = asset.bounds || [0, 0, 1, 1]
-  const size = clamp(span / Math.max(0.2, right - left, bottom - top), 0.08, 1.2)
-  return symbol(
-    { ...asset, slots: asset.slots ?? 3 },
-    x - ((right + left - 1) * size) / 2,
-    y - ((top + bottom - 1) * size) / 2,
-    size,
-    colors,
-  )
-}
-function chooseColor(palette, fields, preferred) {
-  const score = (c) => Math.min(...fields.map((f) => contrast(f, c)))
-  const options = uniq([preferred, ...palette]).filter((c) => palette.includes(c))
-  return options.find((c) => score(c) > 3.2) || options.sort((a, b) => score(b) - score(a))[0]
-}
-function generate(request, db, { failed = new Set() } = {}) {
-  const { parent, assets, motifs, locked, colors, lockBackground, minimal, focus } = request
-  const keep = parent.layers.filter((l) => locked.includes(l.id)).map((l) => clone(l))
-  const result = { candidates: [], warnings: [...request.warning], request }
-  const references = assets.map((id) => db.catalog.get(id))
-  if (
-    !assets.length ||
-    references.some(
-      (a, i) =>
-        !a || keyOf(a) !== assets[i] || !['colored', 'textured'].includes(a.kind) || failed.has(a.id),
-    )
-  ) {
-    result.warnings.push(
-      'Mention an available symbol, personal library tag or theme such as seafarers or winter.',
-    )
-    return result
-  }
-  const already = references.map((a) => keep.some((l) => !l.hidden && keyOf(l) === a.id))
-  const patterns = [
-    'pattern__solid_designer',
-    'pattern_solid',
-    'pattern_vertical_split_01',
-    'pattern_horizontal_split_01',
-  ]
-    .map((k) => db.catalog.get('pattern:' + k))
-    .map((a) => (a && !failed.has(a.id) ? a : null))
-  const solid = patterns.find(Boolean)
-  if (!lockBackground && !solid) {
-    result.warnings.push(
-      'A plain or split background is missing. Keep the current field or change your playset.',
-    )
-    return result
-  }
-  const multi = assets.length > 1
-  const ranked = [],
-    seen = new Set()
-  const main = references[0].name,
-    other = references[1]?.name
   const association = {
     'the harvest': 'A tree can stand for generations on the same land.',
     scholarship: 'A key can symbolise the pursuit of knowledge.',
@@ -544,163 +468,9 @@ function generate(request, db, { failed = new Set() } = {}) {
     'a journey': 'The horse evokes a long journey.',
     'the desert': 'The sun evokes the desert heat.',
   }
-  const idea = association[request.story]
-  result.symbolism = idea && motifs.some((m) => words(idea).includes(m)) ? idea : ''
-  const meanings = multi
-    ? [
-        'The ' + motifs[1] + ' above the ' + motifs[0] + ' suggests a guiding sign.',
-        'Flanking marks stand guard on either side of the ' + motifs[0] + '.',
-        'A ring of small marks draws the family together around the ' + motifs[0] + '.',
-        'Paired figures suggest two branches with a shared origin.',
-        'The ' + motifs[1] + ' at the base can mark the place where the house began.',
-        'A larger ' + motifs[1] + ' gives it equal weight with the ' + motifs[0] + '.',
-      ]
-    : []
-  const plans = multi ? layouts : single
-  let offset = 0
-  if (request.alternate && focus) offset = 1
-  for (let j = 0; j < plans.length * 2; j++) {
-    const i = j % plans.length
-    const [title, pri, sec, reason] = plans[i]
-    const variant = j >= plans.length
-    const split = (!minimal || !multi) && [1, 3].includes(i) !== variant
-    const pattern = (split && patterns[2 + (i === 3 ? 1 : 0)]) || solid
-    const pool = request.fieldChoices.filter((c) => !request.prohibited.includes(c))
-    if (!pool.length) pool.push(...colors)
-    const base = pool[(i + (variant ? 1 : 0) + offset) % Math.min(3, pool.length)]
-    let field = request.field || base
-    if (request.alternate && field === focus?.field)
-      field = colors.filter((c) => c !== field)[i % 2] || base
-    if (request.dark && (!request.field || focus)) field = darken(field)
-    const halves = pattern && /split/.test(pattern.file)
-    const related = hex(
-      rgb(field).map((v, k) => v * 0.64 + rgb(colors.find((c) => c !== field) || field)[k] * 0.36),
-    )
-    const bg = lockBackground
-      ? clone(parent.bg)
-      : { ...ref(pattern), colors: halves ? [field, related] : [field] }
-    const fields = bg.colors.map((c) => resolve(c, db.colors)).filter(Boolean)
-    if (!fields.length) continue
-    const common = colors.filter((c) => !request.prohibited.includes(c))
-    const requestedAccent = request.accents[motifs[1]]
-    const secondary = common.includes(requestedAccent) ? requestedAccent : undefined
-    const ink = chooseColor(
-      [...common.filter((c) => c !== secondary), secondary].filter(Boolean),
-      fields,
-      request.accents[motifs[0]],
-    )
-    const accent = chooseColor([...common.filter((c) => c !== ink), ink], fields, secondary)
-    let layers = [],
-      collisions = 0
-    const add = (index, point) => {
-      if (already[index]) return
-      const palette = index === 0 ? [ink, accent, fields[0]] : [accent, ink, fields[0]]
-      let [x, y, s] = point
-      if (request.emphasis === motifs[index] && index > 0) s = Math.min(0.27, s * 1.22)
-      let l = fit(references[index], [x, y, s], palette)
-      const occupied = [...keep, ...layers].filter((a) => !a.hidden)
-      const penalty = (l) =>
-        occupied.reduce(
-          (sum, other) => sum + overlap(bounds(l, db.catalog), bounds(other, db.catalog)),
-          0,
-        )
-      if (penalty(l) > 0.003 && keep.length) {
-        const positions = [
-          [0.2, 0.2, 0.16],
-          [0.8, 0.2, 0.16],
-          [0.5, 0.16, 0.14],
-          [0.5, 0.818, 0.12],
-          [0.23, 0.52, 0.16],
-          [0.77, 0.52, 0.16],
-        ]
-        const options = [l, ...positions.map((point) => fit(references[index], point, palette))]
-        l = options.sort((a, b) => penalty(a) - penalty(b))[0]
-      }
-      collisions += penalty(l)
-      layers.push(l)
-    }
-    const plain = minimal && !multi
-    const mainPoints = plain ? [[0.5, 0.45, [0.62, 0.54, 0.67, 0.59][i]]] : pri
-    for (const p of mainPoints) add(0, p)
-    if (multi) {
-      const anchors =
-        assets.length === 3 && sec.length === 1
-          ? [
-              [0.2, 0.19, 0.166],
-              [0.8, 0.19, 0.166],
-            ]
-          : sec
-      if (minimal && (i === 2 || i === 3)) continue
-      anchors.forEach((point, k) => add(assets.length > 2 && k % 2 ? 2 : 1, point))
-    }
-    if (!layers.length || layers.some((l) => l.kind === 'colored' && !l.colors.length)) continue
-    const name = plain ? ['Single charge', 'Quiet field', 'Bold silhouette', 'Clear outline'][i] : title
-    const doc = { id: uid(), name: main + ' · ' + name, bg, layers: [...layers, ...clone(keep)] }
-    const check = validate(doc, db.catalog, db.colors, failed, db.local)
-    if (check.errors.length) continue
-    const code = serialize(doc)
-    if (seen.has(code)) continue
-    seen.add(code)
-    const minContrast = Math.min(...fields.map((f) => contrast(f, ink)))
-    const preserves = request.accents[motifs[0]] === ink
-    const contextual = focus?.layout === title
-    const fidelity = uniq([fields[0], ink, accent]).filter((c) => request.preferred.includes(c)).length
-    const score =
-      Math.min(6, minContrast) -
-      collisions * 60 +
-      (preserves ? 3 : 0) +
-      fidelity * 1.75 +
-      (request.emphasis === motifs[1] && i === 5 ? 3 : 0) +
-      (contextual ? 4 : 0) -
-      (minimal ? layers.length * 2 : layers.length * 0.12) -
-      (variant ? 0.25 : 0)
-    const details = [main, other, references[2]?.name].filter(Boolean).join(' · ')
-    const meaning = keep.length
-      ? 'New symbols are arranged around locked layers.'
-      : plain
-        ? single[0][3]
-        : assets.length === 2
-          ? meanings[i]
-          : reason
-    ranked.push({
-      design: doc,
-      title: name,
-      details,
-      reason: meaning,
-      score,
-      layout: title,
-      focus: { layout: title, field: fields[0], ink, accent },
-      main: layers[0],
-    })
-  }
-  ranked.sort((a, b) => b.score - a.score)
-  const chosen = new Set()
-  const fields = new Set()
-  for (const item of [...ranked, ...ranked]) {
-    if (chosen.has(item.layout)) continue
-    const field = item.focus.field
-    if (fields.has(field) && ranked.some((c) => !fields.has(c.focus.field) && !chosen.has(c.layout)))
-      continue
-    fields.add(field)
-    chosen.add(item.layout)
-    result.candidates.push(item)
-    if (result.candidates.length === 4) break
-  }
-  if (
-    result.candidates.length &&
-    motifs.some(
-      (m, i) =>
-        request.accents[m] &&
-        !result.candidates.some((c) =>
-          c.design.layers.some((l) => keyOf(l) === assets[i] && l.colors[0] === request.accents[m]),
-        ),
-    )
-  )
-    result.warnings.push(
-      'Some requested colours were adjusted for contrast or fixed artwork. You can recolour editable layers in Properties.',
-    )
-  if (!result.candidates.length)
-    result.warnings.push('No valid variations. Check locked layers or add another motif.')
-  return result
+  const idea = association[req.story]
+  req.symbolism = idea && motifs.some((m) => words(idea).includes(m)) ? idea : ''
+  return req
 }
+
 export const localDesigner = { interpret, generate }

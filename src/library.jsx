@@ -1,3 +1,4 @@
+import { roll, usable } from './houses.mjs'
 import React, { useMemo, useState, useRef, useEffect } from 'react'
 import {
   ImagePlus,
@@ -167,6 +168,17 @@ export function Library() {
               source: 'Examples',
               category: 'Examples',
             })),
+            ...roll
+              .filter((d) => usable(d, db))
+              .map((d) => ({
+                id: d.id,
+                name: d.name,
+                kind: 'design',
+                design: d,
+                source: 'Examples',
+                category: 'House sigils',
+                keywords: d.layers.map((l) => db.catalog.get(keyOf(l))?.name).join(' '),
+              })),
             ...db.designs,
           ]
         : [...db.catalog.values()].filter((a) =>
@@ -182,7 +194,7 @@ export function Library() {
         (cat === categories[0] || a.category === cat) &&
         (source === sources[0] || a.source === source) &&
         (mode === 'all' || (mode === 'star' ? prefs.stars : prefs.recent).includes(a.id)) &&
-        match(a, query, Object.values(prefs.tags[a.id] || {}).join(' ')),
+        match(a, query, [a.keywords, ...Object.values(prefs.tags[a.id] || {})].join(' ')),
     )
     if (mode === 'recent') result.sort((a, b) => prefs.recent.indexOf(a.id) - prefs.recent.indexOf(b.id))
     return result
@@ -266,6 +278,19 @@ export function Library() {
         {replacing && (
           <button className="replace" onClick={() => setReplacing(false)}>
             Choose a replacement <X size={14} />
+          </button>
+        )}
+        {designs && categories.includes('House sigils') && (
+          <button
+            className="sigilFilter"
+            aria-pressed={cat === 'House sigils'}
+            onClick={() => {
+              reset()
+              if (cat !== 'House sigils') C('House sigils')
+            }}
+          >
+            <Feather /> {cat === 'House sigils' ? 'Show all designs' : 'Browse house sigils'}
+            <ChevronRight />
           </button>
         )}
         {designs && (

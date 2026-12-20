@@ -1950,3 +1950,82 @@ kbd {
     display: none;
   }
 }
+.styleChooser h3 {
+  margin: 3px 0 9px;
+}
+.styleChooser > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.styleChooser button {
+  white-space: normal;
+  flex-direction: column;
+  border-color: var(--stroke);
+  background: #191c21;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 9px 2px;
+}
+.styleChooser button[aria-pressed='true'] {
+  background: #342e26;
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.styleChooser canvas {
+  width: 58px;
+  height: 58px;
+  max-width: 100%;
+}
+.browseDesigns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  margin-top: -6px;
+  margin-bottom: -5px;
+}
+.browseDesigns button {
+  color: var(--gold);
+  font-size: 12px;
+}
+.browseDesigns span {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 0 14px;
+  border-inline: 1px solid var(--stroke);
+}
+.sigilFilter {
+  color: var(--gold);
+  gap: 7px;
+  justify-content: flex-start;
+}
+.sigilFilter svg:last-child {
+  margin-left: auto;
+}
+.sigilFilter[aria-pressed='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+@media (min-width: 761px) {
+  .choiceGrid {
+    grid-template-columns: repeat(var(--options, 4), minmax(0, 1fr));
+    width: min(100%, calc(var(--options, 4) * 233px));
+    align-self: center;
+  }
+}
+@media (max-width: 420px) {
+  .styleChooser > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .browseDesigns {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .browseDesigns span {
+    padding: 0 5px;
+  }
+  .browseDesigns button {
+    font-size: 11px;
+    gap: 4px;
+  }
+}

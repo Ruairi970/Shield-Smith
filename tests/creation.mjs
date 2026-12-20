@@ -107,6 +107,10 @@ export async function testImport({ p, clean, css, shot, btn, click, file, downlo
 export async function testStory({ p, clean, css, shot, btn, click, file, download, wait }) {
   await clean()
   await click('Describe your house')
+  assert.equal(await css('.styleChooser button').count(), 4)
+  await click('Ornate')
+  assert.equal(await btn('Ornate').getAttribute('aria-pressed'), 'true')
+  await click('House sigil')
   await click('Northern explorer')
   await shot('Story')
   await click('Suggest designs')
@@ -114,7 +118,17 @@ export async function testStory({ p, clean, css, shot, btn, click, file, downloa
   await wait(550)
   assert.equal(await css('.choice').count(), 4)
   await shot('Proposals')
+  const names = () => css('.choice b').allTextContents()
+  const initial = await names()
   await css('.choice').nth(1).click()
+  await click('More designs')
+  await p.getByText('Set 2', { exact: true }).waitFor()
+  const next = await names()
+  assert.ok(next.length && next.every((name) => !initial.includes(name)))
+  await click('Previous')
+  await p.getByText('Set 1', { exact: true }).waitFor()
+  assert.deepEqual(await names(), initial)
+  assert.equal(await css('.choice').nth(1).getAttribute('aria-pressed'), 'true')
   await p
     .getByLabel('Refine the selected design')
     .fill('Remove the star and make it more minimalist on a red field')
@@ -136,5 +150,21 @@ export async function testStory({ p, clean, css, shot, btn, click, file, downloa
   await p.getByRole('alert').waitFor()
   assert.match(await p.getByRole('alert').innerText(), /phoenix/)
   await click('Close')
-  console.log('Verified story suggestions, revision, missing motif feedback and editable export')
+  await click('Designs')
+  await click('Browse house sigils')
+  await btn('House Moonholt').waitFor()
+  await wait(450)
+  await shot('Gallery')
+  await css('.search input').fill('Wolf')
+  await click('House Moonholt')
+  await click('Use in CK3')
+  const moon = readScript((await download('Save CK3 file')).toString())
+  assert.deepEqual(
+    moon.layers.map((l) => l.file),
+    ['ce_circle_mask.dds', 'ce_wolf_passant.dds', 'ce_star_06.dds'],
+  )
+  await click('Close')
+  console.log(
+    'Verified design styles, browsing, revision, missing motif feedback, gallery and editable export',
+  )
 }

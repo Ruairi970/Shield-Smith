@@ -14,11 +14,21 @@ An offline coat of arms editor for Crusader Kings III. This is an unsigned, unof
 
 **Game content** at the bottom left says **Starter** until a game library is found. Starter images are independent drawings mapped to documented base-game filenames. Their shapes, margins, paint, colours and details can differ in CK3. Choose **Locate Crusader Kings III** and select the main game folder for real artwork. **Linked** means local game files were indexed. It does not certify compatibility.
 
-## New in Preview 2
+## House sigils in Preview 3
 
-**Describe your house** is below the library. Try “A northern explorer discovered a blue dragon under a bright star. Midnight blue, silver and pale gold.” Compare up to four suggestions, choose one, and try “remove the star and add a crown”. The [offline assistant](docs/Roadmap.md) uses English rules, library names and tags. It keeps locked layers, can preserve the background and opens the chosen result as editable heraldry.
+Open **Designs → Browse house sigils** to try twelve original houses with the starter library. Search by name or symbol. Each shield opens as editable layers. Change the family's colours, move a symbol or choose **Cadet branch** to make a related house. With CK3 linked, the list depends on which base-game assets are available.
+
+![Twelve editable house sigils with small icon previews](docs/House-sigils.png)
+
+## From story to shield
+
+Open **Describe your house** below the library. Try “A northern explorer discovered a blue dragon under a bright star. Midnight blue, silver and pale gold.” Choose **House sigil**, **Traditional**, **Ornate** or **Minimal** and select **Suggest designs**.
+
+Compare up to four designs at a time. **More designs** shows additional arrangements when available. Choose a favourite and try “use a chevron” or “remove the star and add a crown”. **Use this design** opens it for editing. The [offline assistant](docs/Roadmap.md) uses English rules, library names and tags. It keeps locked layers and can preserve the background. It checks the silhouette at 40 pixels and may adjust colours for contrast.
 
 ![Four suggested shields based on a northern explorer's story](docs/House-suggestions.png)
+
+## Bring your own icon
 
 **Import image** is next to the library title. Choose Blocks for a no-mod approximation, Tintable for a single recolourable emblem, or Full colour for a texture with transparency. Both texture modes require a local mod that you can download under **Use in CK3**. See the [illustrated import and installation guide](docs/Image-import.md). These routes still need live game testing.
 
