@@ -1,3 +1,5 @@
+import { Book } from './Book.jsx'
+import { Recolour } from './Recolour.jsx'
 import { Cadet } from './Cadet.jsx'
 import { Describe } from './Describe.jsx'
 import { ImageImport, IconPack, isPicture } from './Import.jsx'
@@ -5,6 +7,8 @@ import { imageLayers } from './icons.mjs'
 import React, { useEffect, useState, useRef, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Palette,
+  BookOpen,
   ChevronDown,
   FilePlus,
   Feather,
@@ -202,7 +206,8 @@ function App() {
   function select(list, mode = 'handles', add = false, single = false) {
     let picked = [...list]
     const group = d.layers.find((l) => list.includes(l.id))?.group
-    if (group && !single) picked = d.layers.filter((l) => l.group === group).map((l) => l.id)
+    if (group && !single && list.length === 1)
+      picked = d.layers.filter((l) => l.group === group).map((l) => l.id)
     if (add)
       picked = picked.every((id) => ids.includes(id))
         ? ids.filter((id) => !picked.includes(id))
@@ -248,7 +253,7 @@ function App() {
       clearTimeout(t)
       window.removeEventListener('pagehide', end)
     }
-  }, [root, db])
+  }, [root, db, moving])
   function open(doc, settings) {
     persist(root)
     route([])
@@ -428,13 +433,16 @@ function App() {
         notice('Sections can only be pasted into the main design.')
         return
       }
-      const group = uid()
+      const groups = new Map()
       for (const l of items) {
         l.id = uid()
         l.x += 0.045
         l.y += 0.045
         delete l.depth
-        if (l.group) l.group = group
+        if (l.group) {
+          if (!groups.has(l.group)) groups.set(l.group, uid())
+          l.group = groups.get(l.group)
+        }
       }
       update((doc) => doc.layers.push(...items))
       select(items.map((l) => l.id))
@@ -520,7 +528,13 @@ function App() {
       }
       if (cmd && ['d', 'o', 's', 'z', 'y', 'c', 'v', 'g', 'a'].includes(k)) {
         e.preventDefault()
-        if (k === 'a') select(d.layers.filter((l) => !l.locked).map((l) => l.id))
+        if (k === 'a')
+          select(
+            d.layers.filter((l) => !l.locked).map((l) => l.id),
+            'handles',
+            false,
+            true,
+          )
         else
           action(
             {
@@ -722,6 +736,9 @@ function Top() {
         disabled={!history.future.length}
         onClick={() => action('redo')}
       />
+      <Btn label="House colours" icon={Palette} className="houseTool" onClick={() => modal('colours')}>
+        <span>Recolour</span>
+      </Btn>
       <div className="title">
         {editing ? (
           <input
@@ -746,6 +763,9 @@ function Top() {
         )}
       </div>
       <div className="spacer" />
+      <Btn label="Roll of arms" icon={BookOpen} className="houseTool" onClick={() => modal('book')}>
+        <span>Roll of arms</span>
+      </Btn>
       <button
         className="saved"
         title="Local autosave and previous versions"
@@ -878,6 +898,7 @@ function Dialogs() {
   const [enabled, confirmPack] = useState(false)
   const [ready, R] = useState(false)
   const [modKey, K] = useState(root.key || '')
+  const [resolution, setResolution] = useState('2048')
   const [projects] = useState(() => get('projects', []))
   useEffect(() => {
     if (popup === 'export')
@@ -891,6 +912,8 @@ function Dialogs() {
       {err && <p className="error">{err}</p>}
     </Modal>
   )
+  if (popup === 'book') return <Book close={close} projects={projects} download={download} />
+  if (popup === 'colours') return <Recolour close={close} />
   if (popup === 'describe') return <Describe close={close} projects={projects} />
   if (popup.type === 'image') return <ImageImport close={close} file={popup.file} />
   if (popup.type === 'asset') return <AssetInfo item={popup.item} close={close} />
@@ -1086,6 +1109,10 @@ function Dialogs() {
           rotate. Use Shift to select several and Alt to bypass snapping or select a group member.
         </p>
         <p>
+          Use the palette in the top bar to recolour the whole shield. Open Roll of arms to give your
+          house a motto, keep a copy or export a collection.
+        </p>
+        <p>
           Try a new field under Backgrounds. Open Designs to combine houses or create a cadet branch.
           Right-click library tiles to rename and tag them.
         </p>
@@ -1106,9 +1133,9 @@ function Dialogs() {
           ))}
         </div>
         <small>
-          ShieldSmith 1.0 · Unofficial fan tool. Starter illustrations from WappenWiki and Azgaar via
-          Armoria, including CC BY-NC-SA 3.0 art. See the bundled credits for individual licences. Frame
-          and lighting are previews only.
+          ShieldSmith 1.0.0 Preview 5 · Unofficial fan tool. Starter illustrations from WappenWiki and
+          Azgaar via Armoria, including CC BY-NC-SA 3.0 art. See the bundled credits for individual
+          licences. Frame and lighting are previews only.
         </small>
       </>,
     )
@@ -1188,6 +1215,21 @@ function Dialogs() {
           {copied ? 'Copied to clipboard' : !ready || a.indexing ? 'Checking content…' : 'Copy to CK3'}
         </button>
         {text && <textarea readOnly value={text} onFocus={(e) => e.target.select()} />}
+        <div className="row">
+          <small>PNG resolution</small>
+          <div className="spacer" />
+          <Dropdown
+            value={resolution}
+            label="PNG resolution"
+            items={['128', '256', '512', '1024', '2048'].map((n) => ({
+              value: n,
+              label: n + ' × ' + n,
+            }))}
+            onChange={setResolution}
+          >
+            {resolution} × {resolution}
+          </Dropdown>
+        </div>
         <div className="exportRows">
           <Item
             icon={FileText}
@@ -1205,7 +1247,7 @@ function Dialogs() {
             onClick={async () =>
               download(
                 root.name + ' transparent.png',
-                await png(root, { shape: view.shape, plain: true }),
+                await png(root, { shape: view.shape, plain: true }, Number(resolution)),
               )
             }
           >
@@ -1215,7 +1257,10 @@ function Dialogs() {
             icon={Shield}
             disabled={!ready || errors.some((s) => s.startsWith('Missing '))}
             onClick={async () =>
-              download(root.name + ' shield.png', await png(root, { shape: view.shape }))
+              download(
+                root.name + ' shield.png',
+                await png(root, { shape: view.shape }, Number(resolution)),
+              )
             }
           >
             Shield preview PNG

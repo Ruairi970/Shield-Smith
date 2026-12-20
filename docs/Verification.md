@@ -1,14 +1,20 @@
 # Verification and release status
 
-ShieldSmith 1.0 is an unsigned preview. The build environment is Linux x64 with two virtual CPU cores. No live copy of CK3, real Steam account, paid DLC, AGOT installation or Windows host was available.
+ShieldSmith 1.0 is an unsigned preview. The local development environment is Linux x64. Release packaging also uses GitHub Actions. No live copy of CK3, real Steam account, paid DLC or AGOT installation was available.
 
 ## Automated evidence
 
-* **39 Node tests passed.** Cases include a recursive parser, malformed input, typed colours, repeated and textured emblems, negative scale, inheritance, nested data and unknown attributes, canonical round trips, history, locked cadets, search, every arrangement and division, dependency errors and missing content. Fixtures cover uncompressed DDS, BC1, BC2, BC3, pattern and emblem channels, launcher SQLite selection, secondary Steam libraries, DLC ZIPs, load order, replace_path, stale content, and a 12,000-asset synthetic catalogue.
+* **45 Node tests passed.** Cases include a recursive parser, malformed input, typed colours, repeated and textured emblems, negative scale, inheritance, nested data and unknown attributes, canonical round trips, history, locked cadets, search, every arrangement and division, dependency errors and missing content. Fixtures cover uncompressed DDS, BC1, BC2, BC3, pattern and emblem channels, launcher SQLite selection, secondary Steam libraries, DLC ZIPs, load order, replace_path, stale content, and a 12,000-asset synthetic catalogue.
 * **Browser workflows passed in headless Chromium.** The suite exercises initial design, search and recolouring, mirrored arrangements, grouping, clipboard and file import, house modification, cadets, section editing, mod selection, export, deletion recovery, and reopening a project after removing a required mod. It also checks click-through transparency, direct drag, single undo, corner scaling, rotation, zoom, grid, 2048 px PNGs, and local recovery.
 * **Visual evidence.** The 256 px styled example was compared against a checked-in ShieldSmith fixture with an allowed mean absolute error of three byte levels. A flat render after script export and reimport matched exactly. A separate mirrored DDS fixture with a left-field mask matched three expected RGBA samples before and after reimport. These are application regressions and analytic checks. The fixture is not a CK3 screenshot.
-* **Desktop smoke test.** Linux Electron 41.10.7 in a virtual X display loaded the offline editor, accessed its native clipboard, discovered an isolated Steam library, decoded synthetic game and Workshop textures and exported the modded symbol reference. The Windows application uses the same frontend and desktop modules. OS-specific behaviour is unverified.
+* **Desktop smoke test.** Linux Electron 41.10.7 in a virtual X display loaded the offline editor, accessed its native clipboard, discovered an isolated Steam library, decoded synthetic game and Workshop textures and exported the modded symbol reference. The Windows application uses the same frontend and desktop modules.
 * **Community examples.** Three public sample scripts from jaynoe/ck3-heraldry-creator under test/fixtures (designer-random, designer-rotated and emblem-default-colors) parsed as seven, seven and one layers respectively. The second serialisation matched the first in each case. Their textures are not redistributed.
+
+## Preview 5 checks
+
+* All twelve houses in all five new palettes passed validation and text round trips. Checks cover simultaneous ink swaps, named colours, field references, locked symbols and sections, house words and archive filenames.
+* Chromium applied a palette, undid and redid it, saved a motto, downloaded a 1650 × 1970 house card and exported six houses on one 2560 × 2062 sheet. It unpacked the ZIP and reopened all six project records in selection order. The test clears local autosaves, opens a saved copy from the separate collection and restores a removed entry. It checks the CK3 script for unwanted house words, exports two 256-pixel images and duplicates two groups without merging them.
+* The release workflow requires Windows Server 2025 to compile and silently install the per-user setup, compare installed files with the portable archive, launch the installed application, exercise the clipboard and synthetic content library, and remove the test installation before attaching setup. See the [packaging runs](https://github.com/Ruairi970/Shield-Smith/actions/workflows/preview.yml) for results. Windows 10 and 11 consumer desktops, SmartScreen and live game behaviour need separate checks.
 
 ## Preview 4 checks
 

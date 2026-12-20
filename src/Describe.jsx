@@ -1,3 +1,4 @@
+import { quotedMotto } from './armorial.mjs'
 import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Feather, Lock, RefreshCw } from 'lucide-react'
 import { Modal, Thumb, useApp } from './ui.jsx'
@@ -338,7 +339,14 @@ export function Describe({ close, projects }) {
                 Undo refinement
               </button>
             )}
-            <button className="primary" disabled={busy} onClick={() => open(item.design)}>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                const motto = quotedMotto(text)
+                open(motto ? { ...item.design, motto } : item.design)
+              }}
+            >
               Use this design
               <ArrowRight />
             </button>

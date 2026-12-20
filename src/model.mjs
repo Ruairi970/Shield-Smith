@@ -276,6 +276,7 @@ export function unpack(text) {
       !d ||
       !Array.isArray(d.layers) ||
       typeof d.name !== 'string' ||
+      (d.motto !== undefined && (typeof d.motto !== 'string' || d.motto.length > 100)) ||
       typeof d.id !== 'string' ||
       d.bg?.kind !== 'pattern'
     )

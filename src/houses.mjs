@@ -16,6 +16,20 @@ const gem = (x, y, s, c) => ({ ...charge('lozenge', x, y, s, c), w: s * 1.55 })
 const star = (x, y, d, c) => charge('star_06', x, y, d, c)
 const roundel = (y, d, c) => charge('circle_mask', 0.5, y, d, c)
 const house = (name, bg, layers) => design('House ' + name, [bg], '_solid_designer', layers)
+const words = {
+  Moonholt: 'The night knows our step',
+  Saltspire: 'We stand where the sea breaks',
+  Gildmere: 'Still waters, steady hearts',
+  Thornvale: 'The old paths are ours',
+  Emberfall: 'From the last ember',
+  Hollowmere: 'Two shores, one oath',
+  Ironbloom: 'The blade guards the bloom',
+  Sunwake: 'We follow the morning',
+  Winterfen: 'The pass holds',
+  Goldhollow: 'Our hearts outrank gold',
+  Silverflight: 'Above the highest peak',
+  Lastlight: 'We keep the final watch',
+}
 export const roll = [
   house('Moonholt', '#236077', [
     roundel(0.391, 0.522, pearl),
@@ -101,7 +115,7 @@ export const roll = [
     star(0.755, 0.192, 0.096, gold),
     gem(0.5, 0.754, 0.154, pearl),
   ]),
-].map((d, i) => ({ ...d, id: 'sigil-' + i }))
+].map((d, i) => ({ ...d, id: 'sigil-' + i, motto: words[d.name.slice(6)] }))
 
 export function usable(d, db, failed = new Set()) {
   let ok = true

@@ -1,3 +1,4 @@
+import { visitEditable } from './colours.mjs'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   PanelRightClose,
@@ -33,7 +34,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Btn, Thumb, Dropdown, Disclosure, Range, Numeric, useApp } from './ui.jsx'
-import { assetFor, clone, keyOf, each, allColors, palettes, bounds, clean } from './model.mjs'
+import { assetFor, clone, keyOf, allColors, palettes, bounds, clean } from './model.mjs'
 import { resolve, hex } from './script.mjs'
 import { subscribe, colours } from './render.mjs'
 export const display = (l, db, prefs) =>
@@ -60,7 +61,7 @@ function Picker({ index, close }) {
     const next = clone(root)
     const doc = aPath(next)
     if (all)
-      each(next, (layer) => {
+      visitEditable(next, (layer) => {
         layer.colors = layer.colors.map((v) => (v === original ? c : v))
       })
     else
@@ -237,7 +238,9 @@ function Transform() {
     const bs = d.layers.filter((l) => ids.includes(l.id)).map((l) => bounds(l, db.catalog))
     const n =
       r === 1
-        ? edge(bounds(f, db.catalog))
+        ? (Math.min(...bs.map((b) => b[axis] - b[sz] / 2)) +
+            Math.max(...bs.map((b) => b[axis] + b[sz] / 2))) /
+          2
         : r === 0
           ? Math.min(...bs.map(edge))
           : Math.max(...bs.map(edge))
@@ -249,10 +252,19 @@ function Transform() {
     update((doc) => {
       const items = doc.layers
         .filter((l) => ids.includes(l.id) && !l.locked)
-        .sort((a, b) => a[axis] - b[axis])
+        .map((l) => ({ l, box: bounds(l, db.catalog) }))
+        .sort((a, b) => a.box[axis] - b.box[axis])
       if (items.length < 3) return
-      const step = (items.at(-1)[axis] - items[0][axis]) / (items.length - 1)
-      items.forEach((l, i) => (l[axis] = items[0][axis] + step * i))
+      const size = axis === 'x' ? 'w' : 'h'
+      const begin = items[0].box[axis] - items[0].box[size] / 2
+      const end = items.at(-1).box[axis] + items.at(-1).box[size] / 2
+      const gap =
+        (end - begin - items.reduce((sum, item) => sum + item.box[size], 0)) / (items.length - 1)
+      let edge = begin
+      for (const { l, box } of items) {
+        l[axis] += edge + box[size] / 2 - box[axis]
+        edge += box[size] + gap
+      }
     })
   }
   const [target, T] = useState('Shield')

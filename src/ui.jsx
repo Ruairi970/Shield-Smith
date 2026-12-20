@@ -89,7 +89,7 @@ export function Thumb({ a, colors, design, shape = 'Heater', flat = false, px = 
     const paint = () => {
       if (cancel || done) return
       if (design) {
-        render(c, design, { shape, flat, thumb: true })
+        render(c, design, { shape, flat, thumb: px < 400 })
         return
       }
       if (!a || failed.has(a.id)) {

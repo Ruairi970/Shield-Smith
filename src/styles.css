@@ -2113,3 +2113,298 @@ kbd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* House palette and printable roll */
+.houseTool {
+  color: var(--sub);
+  font-size: 12px;
+}
+.houseTool svg {
+  color: var(--gold);
+}
+@media (max-width: 1320px) {
+  .houseTool span {
+    display: none;
+  }
+  .houseTool {
+    padding: 5px 6px;
+  }
+}
+@media (min-width: 881px) and (max-width: 1090px) {
+  .top .saved {
+    display: none;
+  }
+  .top .title {
+    left: 54%;
+    max-width: 22%;
+  }
+}
+@media (max-width: 560px) {
+  .houseTool {
+    padding: 3px 4px;
+  }
+  .top .brand {
+    margin: 0;
+  }
+}
+.dyeDialog {
+  width: min(914px, 96vw);
+}
+.dyePanels,
+.bookPanels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(325px, 43%);
+  gap: 24px;
+}
+.dyePreview,
+.sheetArt {
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: radial-gradient(ellipse at center, #28323c, #14171c);
+  padding: 18px;
+}
+.dyePreview > canvas {
+  width: min(96%, 42vh);
+  height: auto;
+}
+.dyeLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  gap: 10px;
+  font: 600 18px 'Source Serif';
+  margin-top: 10px;
+  max-width: 100%;
+}
+.dyeLine b,
+.pickHouse b,
+.pickHouse small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.dyeEditor,
+.bookEditor,
+.wordIdeas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.dyeEditor h3,
+.wordIdeas h3 {
+  font-size: 11px;
+  color: var(--sub);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.dyeThemes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.dyeThemes button,
+.wordIdeas button,
+.pickHouse {
+  border-color: var(--stroke);
+  background: #191d22;
+  font-size: 12px;
+}
+.dyeThemes button {
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px;
+}
+.dyeThemes canvas {
+  width: min(85%, 9.5vh);
+  height: auto;
+}
+.dyeThemes button[aria-pressed='true'],
+.wordIdeas button[aria-pressed='true'],
+.pickHouse[aria-pressed='true'] {
+  border-color: #ccaa68;
+  background: #b480331f;
+  color: var(--gold);
+}
+.quiet {
+  font-size: 12px;
+  color: var(--gold);
+  padding-inline: 5px;
+}
+.inkList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  overflow-y: auto;
+  max-height: min(160px, 20vh);
+}
+.inkList small {
+  grid-column: 1/-1;
+}
+.inkPair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #181b20;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--sub);
+}
+.inkPair i {
+  height: 17px;
+  width: 17px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #ffffff28;
+}
+.inkPair input[type='color'] {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  cursor: pointer;
+  padding: 0;
+  border: 1px solid #ffffff28;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.inkPair input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.inkPair input::-webkit-color-swatch {
+  border: 0;
+}
+.inkPair code {
+  font-size: 12px;
+  color: var(--fg);
+}
+.bookDialog {
+  width: min(960px, 96vw);
+}
+.bookPanels {
+  grid-template-columns: minmax(0, 1fr) 335px;
+}
+.sheetArt {
+  height: clamp(425px, 57vh, 620px);
+  background: #15181d;
+  padding: 15px;
+}
+.sheetArt canvas {
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: 0 4px 20px #0006;
+}
+.bookEditor {
+  height: clamp(425px, 57vh, 620px);
+}
+.bookEditor label input {
+  padding: 9px 11px;
+  width: 100%;
+  font-size: 14px;
+  color: var(--fg);
+}
+.wordIdeas {
+  gap: 6px;
+}
+.wordIdeas h3 {
+  margin: 3px 0;
+}
+.wordIdeas button {
+  justify-content: space-between;
+  text-align: left;
+  font: 600 16px 'Source Serif';
+  padding: 7px 12px;
+}
+.bookList {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  padding-right: 5px;
+}
+.bookEntry,
+.pickHouse {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.pickHouse {
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.pickHouse canvas {
+  width: 39px;
+}
+.pickHouse span {
+  min-width: 0;
+  flex: 1;
+}
+.pickHouse small {
+  font-size: 11px;
+  margin-top: 3px;
+}
+.pickHouse i {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--stroke);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 11px Inter;
+}
+.pickHouse[aria-pressed='true'] i {
+  color: #24201a;
+  background: var(--gold);
+}
+.modal > .row.bookActions > button,
+.modal > .row.dyeActions > button {
+  flex: none;
+  width: auto;
+}
+.bookActions,
+.dyeActions {
+  border-top: 1px solid var(--stroke);
+  padding-top: 14px;
+}
+@media (max-width: 790px) {
+  .dyePanels,
+  .bookPanels {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .dyePreview > canvas {
+    width: min(90%, 28vh);
+  }
+  .sheetArt {
+    height: 34vh;
+    min-height: 220px;
+  }
+  .bookEditor {
+    height: auto;
+  }
+  .bookList {
+    flex: auto;
+    max-height: 245px;
+  }
+  .bookModes,
+  .bookActions,
+  .dyeActions {
+    flex-wrap: wrap;
+  }
+  .inkPair {
+    gap: 4px;
+  }
+  .inkPair code {
+    font-size: 10px;
+  }
+}

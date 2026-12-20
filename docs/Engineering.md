@@ -18,6 +18,14 @@ For native integration run `node tests/desktop.mjs` on a machine with a display.
 
 The Windows packaging script downloads the official Electron x64 ZIP at the pinned version and verifies the digest from the installed Electron package. For a cached archive set ELECTRON_WIN_ZIP to its path or place electron-v41.10.7-win32-x64.zip under release. It brands the executable resources, adds the offline editor and the desktop scanner, and creates release/ShieldSmith-Windows-x64.zip. Each packaging run leaves a separate staging tree. Extract the ZIP for testing. It excludes the stock electron.exe and default app. No installer or signing key is required for this portable package. Arrange code signing before broad distribution.
 
+To make a standalone setup executable, run the following from PowerShell on Windows with Inno Setup 6 installed after the portable build. Start with no release/installer folder so files from an old build cannot slip into setup.
+
+```powershell
+./scripts/installer.ps1
+```
+
+The result is release/ShieldSmith-Setup-x64.exe. The version comes from package.json. The manual GitHub release workflow takes a draft release tag matching the package version prefixed with v. Its Windows job checks the downloaded portable archive against the first job’s digest. It runs tests/installed.ps1 on a disposable Windows runner. The test installs and uninstalls the application and changes the test account’s clipboard. Run this in isolated CI only.
+
 ## Components
 
 * src/model.mjs holds the independent document, typed asset references, palette and search metadata, examples, transforms and portable format. Coordinates use the upper left as origin and a unit square. Background is separate. Layers run back to front. Sections hold full subdocuments. Selection, locks and grouping are independent of game serialisation.
@@ -28,6 +36,7 @@ The Windows packaging script downloads the official Electron x64 ZIP at the pinn
 * src/App.jsx hosts commands, project navigation, clipboard, imports and dialogs. stage.jsx handles gestures and guide snapping. inspector.jsx and library.jsx handle properties and virtualised tiles. store.mjs provides history, local recovery and thumbnail persistence. Active drag updates share unchanged sections and commit a single history item on pointer release.
 * src/create.mjs generates arrangements and combined documents. src/cadency.mjs remaps colours by brightness across the whole family design and places branch marks. Cadet.jsx compares parent and child. See Roadmap.md for future extension. No backend, service key, external account or model is involved.
 * src/suggest.mjs interprets English descriptions and resolves the active catalogue. src/legend.mjs proposes readings from names, places and deeds. src/intent.mjs records a count and pose per motif and checks the placement of visible figures. src/livery.mjs selects colours and adjusts contrast. src/composition.mjs places figures using visible texture bounds, tests for available geometry and scores valid arrangements. src/proofs.mjs renders small comparisons of the shield with and without the figures. It ranks for legibility and variety, checks full-size textures for the selected set and compares matching figures in recent projects. For cadets, it measures how much of each principal layer and each mark survives at small sizes. Describe.jsx handles browsing, revisions, undo and acceptance.
+* src/colours.mjs and Recolour.jsx build each palette from the original inks and apply it in one history entry. Book.jsx uses armorial.mjs for words, IndexedDB snapshots and editable archives. sheet.mjs renders cards and collections using the normal shield renderer. The new motto field is project metadata.
 * src/houses.mjs supplies the twelve starter sigils as editable documents. The starter shapes in src/render.mjs are generated locally from geometric primitives. Installed textures replace these previews when linked. Only ordinary CK3 references, colours, masks and transforms are exported for these designs.
 * src/Import.jsx decodes user images as raster artwork. src/icons.mjs handles palette reduction, block transforms, project checks and the DDS writer. src/pack.mjs bundles the visible imported textures and descriptors using fflate in the frontend. The desktop worker also imports icons.mjs through the parser, so the Windows package includes this module.
 

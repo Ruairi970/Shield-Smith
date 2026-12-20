@@ -14,22 +14,38 @@ put(workshop, 'gfx/coat_of_arms/colored_emblems/ce_silver_owl.dds', texture())
 const args = process.env.TEST_X11 ? ['--no-sandbox', '--disable-gpu'] : []
 const app = await electron.launch({
   executablePath: process.env.ELECTRON_BIN,
-  args: [...args, '--user-data-dir=' + path.join(base, 'config'), process.env.APP_FOLDER || '.'],
+  args: [
+    ...args,
+    '--user-data-dir=' + path.join(base, 'config'),
+    ...(process.env.TEST_INSTALLED ? [] : [process.env.APP_FOLDER || '.']),
+  ],
   env: { ...process.env, SteamPath: steam },
-  timeout: 20000,
+  timeout: 45000,
 })
 try {
   const p = await app.firstWindow()
-  p.setDefaultTimeout(15000)
+  p.setDefaultTimeout(30000)
   p.on('pageerror', console.error)
   await p.locator('.canvas').waitFor()
   await p.getByRole('button', { name: 'Game content', exact: true }).waitFor()
   assert.equal(await p.title(), 'ShieldSmith · Coat of Arms Editor')
   assert.ok(await p.evaluate(() => !!window.desktop))
+  if (process.env.TEST_INSTALLED) {
+    assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
+    assert.equal(
+      await app.evaluate(({ app }) => app.getVersion()),
+      JSON.parse(fs.readFileSync('package.json')).version,
+    )
+    console.log('Installed Windows build loaded', await app.evaluate(({ app }) => app.getVersion()))
+  }
+  await p.getByRole('button', { name: 'Roll of arms', exact: true }).click()
+  await p.getByLabel('House words', { exact: true }).fill('The hills answer us')
+  await p.getByRole('button', { name: 'Save details', exact: true }).click()
   await p.getByText('Use in CK3', { exact: true }).click()
   await p.getByText('Copy to CK3', { exact: true }).click()
   const value = await app.evaluate(({ clipboard }) => clipboard.readText())
   assert.ok(value.includes('ce_lion_rampant.dds'))
+  assert.ok(!value.includes('The hills answer us'))
   console.log('Offline Electron app and native CK3 clipboard passed')
   await p.getByRole('button', { name: 'Close', exact: true }).click()
   await p.getByRole('button', { name: 'Game content', exact: true }).click()

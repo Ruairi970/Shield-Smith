@@ -597,8 +597,8 @@ export function render(
   }
   return out
 }
-export async function png(d, view) {
+export async function png(d, view, size = 2048) {
   await prepare(d, view.shape)
-  const out = render(canvas(2048), d, view)
+  const out = render(canvas(size), d, view)
   return new Promise((done) => out.toBlob(done, 'image/png'))
 }

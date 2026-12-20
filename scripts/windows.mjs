@@ -37,6 +37,9 @@ const imgs = [16, 24, 32, 48, 64, 128, 256].map((size) =>
     32,
   ),
 )
+const ico = new Data.IconFile()
+ico.icons = imgs.map((data) => ({ data, planes: 1, bitCount: 32 }))
+fs.writeFileSync(path.join(folder, 'ShieldSmith.ico'), Buffer.from(ico.generate()))
 const groups = Resource.IconGroupEntry.fromEntries(resource.entries)
 Resource.IconGroupEntry.replaceIconsForResource(
   resource.entries,
@@ -44,14 +47,18 @@ Resource.IconGroupEntry.replaceIconsForResource(
   groups[0]?.lang || 1033,
   imgs,
 )
+const version = pkg.version.match(/^(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$/)
+if (!version) throw Error('Unsupported Windows release version')
+const [major, minor, patch, revision] = version.slice(1).map((n) => Number(n || 0))
 for (const v of Resource.VersionInfo.fromEntries(resource.entries)) {
-  v.setFileVersion(1, 0, 0, 0, 1033)
-  v.setProductVersion(1, 0, 0, 0, 1033)
+  v.setFileVersion(major, minor, patch, revision, 1033)
+  v.setProductVersion(major, minor, patch, revision, 1033)
   v.setStringValues(
     { lang: 1033, codepage: 1200 },
     {
       FileDescription: 'ShieldSmith coat of arms editor',
       ProductName: 'ShieldSmith',
+      ProductVersion: pkg.version,
       InternalName: 'ShieldSmith',
       OriginalFilename: 'ShieldSmith.exe',
       CompanyName: 'ShieldSmith',

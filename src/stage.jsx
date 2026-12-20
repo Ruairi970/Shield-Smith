@@ -183,8 +183,8 @@ export function Stage() {
       return
     }
     let selected = ids
-    if (action === 'move' && (!ids.includes(l.id) || e.shiftKey || e.ctrlKey))
-      selected = select([l.id], 'handles', e.shiftKey || e.ctrlKey)
+    if (action === 'move' && (!ids.includes(l.id) || e.shiftKey || e.ctrlKey || e.altKey))
+      selected = select([l.id], 'handles', e.shiftKey || e.ctrlKey, e.altKey)
     if (!selected.includes(l.id)) return
     B(true)
     start()
