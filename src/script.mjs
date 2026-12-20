@@ -1,3 +1,4 @@
+import { checkIcon, rectangles } from './icons.mjs'
 import { uid, clean, keyOf, named, stockMap, clamp } from './model.mjs'
 // Keep ordered tokens for lists, duplicate keys, tagged colours and unknown fields.
 export function parse(input) {
@@ -232,7 +233,41 @@ function body(d) {
   rows.push(...(d.extra || []))
   const layers = d.layers.filter((l) => !l.hidden)
   let keep = layers.every((l, i) => Number.isFinite(l.depth) && (!i || l.depth <= layers[i - 1].depth))
+  let blocks = 0
   for (const [i, l] of layers.entries()) {
+    const depth = num(keep ? l.depth : layers.length - i - 1)
+    if (l.icon) checkIcon(l)
+    if (l.icon?.tiles) {
+      const groups = new Map()
+      for (const r of rectangles(l)) {
+        if (++blocks > 4000) throw Error('Too many blocks')
+        if (!groups.has(r.color)) groups.set(r.color, [])
+        groups
+          .get(r.color)
+          .push(
+            'instance = {',
+            ...indent([
+              'position = ' + pair(r.x, r.y),
+              'scale = ' + pair(r.w, r.h),
+              ...(r.angle ? ['rotation = ' + num(r.angle)] : []),
+              'depth = ' + depth,
+            ]),
+            '}',
+          )
+      }
+      for (const [color, instances] of groups)
+        rows.push(
+          'colored_emblem = {',
+          ...indent([
+            'texture = ' + JSON.stringify(l.file),
+            ...printColors([color]),
+            ...(l.mask?.length ? ['mask = { ' + l.mask.join(' ') + ' }'] : []),
+            ...instances,
+          ]),
+          '}',
+        )
+      continue
+    }
     const desc = l.sub
       ? body(l.sub)
       : [
@@ -246,7 +281,7 @@ function body(d) {
       'scale = ' + pair(l.w, l.h),
     ]
     if (l.angle) inst.push('rotation = ' + num(l.angle))
-    inst.push('depth = ' + num(keep ? l.depth : layers.length - i - 1), ...(l.ix || []))
+    inst.push('depth = ' + depth, ...(l.ix || []))
     rows.push(
       (l.sub ? 'sub' : l.kind + '_emblem') + ' = {',
       ...indent([...desc, 'instance = {', ...indent(inst), '}']),
@@ -263,7 +298,17 @@ export function validate(doc, catalog, table = named, failed = new Set(), local 
   const errors = new Set(),
     warnings = new Set(),
     mods = new Map()
+  let blocks = 0
   function asset(a, d) {
+    if (a.icon?.png) {
+      if (failed.has('image:' + a.icon.token)) errors.add('Missing image. Import it again.')
+      for (const c of a.colors)
+        if (!resolve(c, table, d.bg.colors)) errors.add('Check the colours on your imported icon.')
+      return
+    }
+    if (a.icon?.tiles) {
+      for (const _ of rectangles(a)) blocks++
+    }
     const match = catalog.get(keyOf(a))
     if (!match || failed.has(keyOf(a)))
       errors.add(
@@ -332,6 +377,12 @@ export function validate(doc, catalog, table = named, failed = new Set(), local 
     }
   }
   visit(doc, 0)
+  if (blocks) {
+    warnings.add(
+      'Imported artwork uses ' + blocks + ' block instances. Check for gaps and lag after pasting.',
+    )
+    if (blocks > 4000) errors.add('Over 4,000 blocks. Reduce detail or rotate to a multiple of 90°.')
+  }
   for (const [name, n] of mods)
     warnings.add(
       'This design uses ' +

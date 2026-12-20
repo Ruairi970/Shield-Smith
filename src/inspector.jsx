@@ -33,11 +33,13 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Btn, Thumb, Dropdown, Disclosure, Range, Numeric, useApp } from './ui.jsx'
-import { clone, keyOf, each, allColors, palettes, bounds, clean } from './model.mjs'
+import { assetFor, clone, keyOf, each, allColors, palettes, bounds, clean } from './model.mjs'
 import { resolve, hex } from './script.mjs'
 import { subscribe, colours } from './render.mjs'
 export const display = (l, db, prefs) =>
-  l?.sub ? l.sub.name : prefs.tags[keyOf(l)]?.name || db.catalog.get(keyOf(l))?.name || clean(l.file)
+  l?.sub
+    ? l.sub.name
+    : l.icon?.name || prefs.tags[keyOf(l)]?.name || assetFor(l, db.catalog)?.name || clean(l.file)
 function Picker({ index, close }) {
   const { d, root, db, focus, ids, prefs, preference, preview, clearPreview, commit, notice } = useApp()
   const l = focus || d.bg
@@ -65,7 +67,8 @@ function Picker({ index, close }) {
       for (const target of focus
         ? doc.layers.filter((x) => ids.includes(x.id) && !x.locked && !x.sub)
         : [doc.bg]) {
-        if (target.kind !== 'textured') target.colors[index] = c
+        if (target.kind !== 'textured' && (!target.icon || index < target.colors.length))
+          target.colors[index] = c
       }
     if (live) preview(next)
     else {
@@ -189,7 +192,7 @@ function Colors() {
   const [picker, set] = useState(null),
     [, bump] = useState(0)
   useEffect(() => subscribe(() => bump((x) => x + 1)), [])
-  const a = db.catalog.get(keyOf(l))
+  const a = assetFor(l, db.catalog)
   const count = Math.min(5, a?.slots ?? (l.colors.length || 1))
   if (!count || l.sub) return null
   const names = ['Primary', 'Secondary', 'Third', 'Fourth', 'Fifth']
@@ -431,7 +434,7 @@ function LayerList() {
   const { d, ids, db, select, update, action, enter, prefs, context, focus } = useApp()
   const preview = (l) => (
     <div className="layerpic">
-      <Thumb design={l.sub} a={db.catalog.get(keyOf(l))} colors={colours(l, d)} />
+      <Thumb design={l.sub} a={assetFor(l, db.catalog)} colors={colours(l, d)} />
     </div>
   )
   function reorder(e, id) {
@@ -559,7 +562,7 @@ export function Inspector() {
           <>
             <div className="current">
               <div className="mini">
-                <Thumb design={l.sub} a={db.catalog.get(keyOf(l))} colors={colours(l, d)} />
+                <Thumb design={l.sub} a={assetFor(l, db.catalog)} colors={colours(l, d)} />
               </div>
               <div className="spacer">
                 <b title={display(l, db, prefs)}>

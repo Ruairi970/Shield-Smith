@@ -1,3 +1,4 @@
+import { blockFile, checkIcon } from './icons.mjs'
 import stock from './stock.json' with { type: 'json' }
 export const uid = () => crypto.randomUUID()
 export const clone = structuredClone
@@ -135,6 +136,7 @@ export const starter = [
     category: classify(file),
     name: titles[file.slice(3, -4)] || clean(file),
   })),
+  { kind: 'colored', file: blockFile, name: 'Solid block', slots: 1, category: 'Shapes', block: true },
   ...Object.entries(patterns).map(([key, [name, slots]]) => ({
     kind: 'pattern',
     pattern: key,
@@ -147,6 +149,17 @@ export const starter = [
 export const stockMap = new Map(starter.map((a) => [a.id, a]))
 export const ref = (a) => ({ kind: a.kind, file: a.file, source: a.source })
 export const keyOf = (a) => fileKey(a.kind, a.file)
+export function assetFor(l, catalog) {
+  if (!l.icon) return catalog.get(keyOf(l))
+  return {
+    kind: l.kind,
+    file: l.file,
+    id: 'image:' + l.icon.token,
+    name: l.icon.name,
+    icon: l.icon,
+    slots: l.colors.length,
+  }
+}
 export function symbol(a, x = 0.5, y = 0.46, size = 0.49, colors = [gold, cream, red]) {
   if (typeof a === 'string') a = stockMap.get('colored:ce_' + a)
   return {
@@ -233,6 +246,7 @@ export function unpack(text) {
   const p = JSON.parse(text)
   if (p.app !== 'ShieldSmith' || p.version !== 1) throw Error('version')
   let count = 0
+  const icons = new Map()
   function check(d, depth) {
     if (
       depth > 8 ||
@@ -269,6 +283,13 @@ export function unpack(text) {
         !l.colors.every((c) => c === null || typeof c === 'string')
       )
         throw Error('asset')
+      if (l.icon) {
+        checkIcon(l)
+        const id = l.icon.token,
+          data = JSON.stringify(l.icon)
+        if (icons.has(id) && icons.get(id) !== data) throw Error('Conflicting icons')
+        icons.set(id, data)
+      }
     }
   }
   check(p.design, 0)
@@ -276,7 +297,7 @@ export function unpack(text) {
   return p
 }
 export function bounds(l, assets) {
-  const [x, y, r, b] = assets?.get(keyOf(l))?.bounds || [0, 0, 1, 1]
+  const [x, y, r, b] = (!l.icon && assets?.get(keyOf(l))?.bounds) || [0, 0, 1, 1]
   const s = Math.sin((l.angle * Math.PI) / 180),
     c = Math.cos((l.angle * Math.PI) / 180)
   const X = ((x + r - 1) / 2) * Math.sign(l.w),

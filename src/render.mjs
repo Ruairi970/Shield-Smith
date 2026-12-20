@@ -1,4 +1,4 @@
-import { keyOf, named, red, gold, cream, blue, each } from './model.mjs'
+import { assetFor, keyOf, named, red, gold, cream, blue, each } from './model.mjs'
 import { resolve, rgb } from './script.mjs'
 import { tint } from './texture.mjs'
 import art from '../generated/art.json' with { type: 'json' }
@@ -90,7 +90,19 @@ async function loadTexture(a, thumb) {
   const task = async () => {
     try {
       let c
-      if (a.sample && a.pattern) {
+      if (a.icon?.png) {
+        const img = new Image()
+        img.src = a.icon.png
+        await img.decode()
+        if (img.width !== 256 || img.height !== 256) throw Error('Invalid image dimensions')
+        c = canvas(256)
+        ctx(c).drawImage(img, 0, 0)
+      } else if (a.block) {
+        c = canvas(16)
+        const g = ctx(c)
+        g.fillStyle = '#000080'
+        g.fillRect(0, 0, 16, 16)
+      } else if (a.sample && a.pattern) {
         c = canvas(256)
         const g = ctx(c)
         g.fillStyle = 'red'
@@ -172,17 +184,33 @@ async function loadTexture(a, thumb) {
 export async function prepare(d, shape) {
   const assets = new Set()
   each(d, (l) => {
-    const a = library.get(keyOf(l))
-    if (a) assets.add(a)
+    const a = assetFor(l, library)
+    if (a && !a.icon?.tiles) assets.add(a)
   })
   if (library.has(shape)) assets.add(library.get(shape))
   await Promise.all([...assets].map((a) => loadTexture(a, false)))
+}
+export async function iconPixels(l) {
+  const im = await loadTexture(assetFor(l, library), false)
+  if (!im) throw Error('Unable to read the embedded texture.')
+  return im.data
 }
 export function imageFor(a, colors, mask = [], thumb = false) {
   if (!a) return
   const source = (a.stamp || a.id) + (thumb ? 's' : 'l')
   const k = source + colors.join(',') + '|' + mask.join(',')
   if (cache.has(k)) return cache.get(k)
+  if (a.icon?.tiles) {
+    const { n, tiles } = a.icon
+    const kScale = thumb ? 4 : 12,
+      c = canvas(n * kScale),
+      g = ctx(c)
+    for (const [x, y, w, h, index] of tiles) {
+      g.fillStyle = colors[index]
+      g.fillRect(x * kScale, y * kScale, w * kScale, h * kScale)
+    }
+    return store(k, c)
+  }
   const im = raw.get(source)
   if (!im) {
     loadTexture(a, thumb)
@@ -214,7 +242,9 @@ export function imageFor(a, colors, mask = [], thumb = false) {
   return store(k, fromPixels({ ...im, data }))
 }
 export const colours = (obj, d) =>
-  [0, 1, 2].map((i) => resolve(obj.colors[i], table, d.bg.colors) || named.red)
+  (obj.icon?.tiles ? obj.colors.map((_, i) => i) : [0, 1, 2]).map(
+    (i) => resolve(obj.colors[i], table, d.bg.colors) || named.red,
+  )
 function imageBox(a) {
   return a?.sample && a.bounds ? a.bounds : [0, 0, 1, 1]
 }
@@ -280,7 +310,7 @@ function designArt(out, d, relief, depth = 0, thumb = false) {
   }
   for (const l of d.layers) {
     if (l.hidden) continue
-    const a = library.get(keyOf(l))
+    const a = assetFor(l, library)
     const im = l.sub
       ? designArt(
           temp(
@@ -317,7 +347,7 @@ export function hit(d, x, y) {
     const u = (X * Math.cos(rad) + Y * Math.sin(rad)) * Math.sign(l.w) + 0.5,
       v = (Y * Math.cos(rad) - X * Math.sin(rad)) * Math.sign(l.h) + 0.5
     if (l.sub && u >= 0 && u < 1 && v >= 0 && v < 1) return l
-    const a = library.get(keyOf(l)),
+    const a = assetFor(l, library),
       [x1, y1, x2, y2] = imageBox(a)
     if (u < x1 || v < y1 || u >= x2 || v >= y2) continue
     const img = imageFor(a, colours(l, d))

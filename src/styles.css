@@ -1689,3 +1689,264 @@ kbd {
     0 0 0 1px #ffffff25,
     0 20px 32px #05060988;
 }
+.imageAction {
+  margin-left: auto;
+  margin-right: 6px;
+  color: var(--gold);
+  font-size: 12px;
+  padding: 5px;
+  gap: 6px;
+}
+.imageAction svg {
+  width: 15px;
+}
+.imageModal {
+  width: min(480px, 95vw);
+}
+.dropImage {
+  border: 1px dashed #736047;
+  color: var(--gold);
+  background: #17191e;
+  min-height: 90px;
+  white-space: normal;
+}
+.dropImage.loaded {
+  justify-content: flex-start;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.dropImage span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dropImage small {
+  margin-left: auto;
+  flex: none;
+}
+.toggleImport button {
+  height: 38px;
+}
+.iconProof {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.iconProof div {
+  background: #16181e;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  text-align: center;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  gap: 5px;
+  padding: 12px 8px 8px;
+}
+.iconProof img,
+.iconProof canvas {
+  width: min(100%, 22vh);
+  aspect-ratio: 1;
+}
+.iconProof img {
+  background: repeating-conic-gradient(#272a31 0 25%, #20232a 25% 50%) 50% /16px 16px;
+}
+.pack {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  border-radius: 8px;
+  background: #181a20;
+  border: 1px solid #68563d;
+}
+.pack b {
+  color: var(--gold);
+}
+.pack button.outline {
+  width: auto;
+  flex: none;
+  padding-inline: 16px;
+}
+.pack input:not([type='checkbox']) {
+  width: 0;
+  flex: 1;
+}
+.describeAction {
+  border: 1px solid #524736;
+  margin: 10px var(--pad) 12px;
+  color: var(--gold);
+  background: linear-gradient(105deg, #342f27, #282725);
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 520;
+  min-height: 38px;
+  flex: none;
+  justify-content: start;
+  padding-inline: 12px;
+}
+.describeAction svg:last-child {
+  margin-left: auto;
+  width: 14px;
+}
+.describe {
+  width: min(540px, 94vw);
+}
+.describe textarea {
+  height: 122px;
+  line-height: 1.6;
+}
+.storyIdeas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.storyIdeas h3 {
+  width: 100%;
+  margin-bottom: 2px;
+}
+.storyIdeas button.outline {
+  width: auto;
+  font-size: 12px;
+  color: var(--gold);
+}
+.lockNote {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.describe.withChoices {
+  width: min(920px, 95vw);
+}
+.choiceHead,
+.choiceActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.choiceHead {
+  margin-top: -5px;
+}
+.choiceHead button {
+  color: var(--sub);
+  padding-left: 0;
+}
+.choiceHead span {
+  color: var(--gold);
+  border-left: 1px solid var(--stroke);
+  padding-left: 14px;
+}
+.choiceHead small,
+.choiceActions .primary {
+  margin-left: auto;
+}
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.choice {
+  white-space: normal;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-direction: column;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  background: #191c21;
+  border-radius: 8px;
+  gap: 10px;
+  text-align: left;
+}
+.choice.picked {
+  border-color: var(--gold);
+  background: #302c26;
+}
+.choiceArt {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.choiceArt > canvas {
+  width: 100%;
+  height: auto;
+  max-width: 23vh;
+}
+.choiceArt span {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #191b20;
+  border-radius: 6px;
+  padding: 3px;
+  line-height: 0;
+  box-shadow: 0 2px 6px #1118;
+}
+.choiceArt span canvas {
+  width: 29px;
+}
+.choice b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.choice.picked b,
+.caution {
+  color: var(--gold);
+}
+.choice b svg {
+  margin-left: auto;
+}
+.choice small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.revise input {
+  min-width: 100px;
+  height: 40px;
+}
+.revise button.outline {
+  flex: 0 0 auto;
+  width: auto;
+  height: 40px;
+  padding-inline: 20px;
+}
+@media (max-width: 760px) {
+  .choiceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choice {
+    padding: 9px;
+  }
+  .choiceHead small {
+    display: none;
+  }
+  .choiceArt > canvas {
+    max-width: 145px;
+  }
+  .choiceActions .primary {
+    width: 100%;
+  }
+}
+.toggleImport {
+  gap: 5px;
+}
+.toggleImport button {
+  font-size: 12px;
+  padding-inline: 4px;
+}
+@media (max-width: 470px) {
+  .toggleImport button {
+    white-space: normal;
+    min-height: 46px;
+  }
+}
+.choiceHead small.meaning {
+  margin-left: 0;
+}
+@media (max-width: 850px) {
+  .choiceHead small.meaning {
+    display: none;
+  }
+}

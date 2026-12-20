@@ -65,7 +65,7 @@ const target = path.join(folder, 'resources/app')
 fs.mkdirSync(target, { recursive: true })
 const copy = (src, dst = src, base = target) => fs.cpSync(src, path.join(base, dst), { recursive: true })
 for (const dir of ['desktop', 'dist', 'node_modules/yauzl', 'node_modules/pend']) copy(dir)
-for (const f of ['model.mjs', 'stock.json', 'script.mjs', 'catalog.mjs']) copy('src/' + f)
+for (const f of ['model.mjs', 'icons.mjs', 'stock.json', 'script.mjs', 'catalog.mjs']) copy('src/' + f)
 fs.writeFileSync(
   path.join(target, 'package.json'),
   JSON.stringify({

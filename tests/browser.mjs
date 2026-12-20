@@ -1,3 +1,4 @@
+import { testImport, testStory } from './creation.mjs'
 import { chromium } from 'playwright-core'
 import { PNG } from 'pngjs'
 import { once } from 'node:events'
@@ -92,6 +93,9 @@ try {
     assert.ok(!v.cut && v.canvas > 300)
     return v
   }
+  const flows = { p, clean, css, shot, btn, click, file, download, wait }
+  await testStory(flows)
+  await testImport(flows)
   await clean()
   for (const [width, height] of [
     [1366, 768],

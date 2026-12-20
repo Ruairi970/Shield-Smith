@@ -1,5 +1,8 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react'
 import {
+  ImagePlus,
+  Feather,
+  ChevronRight,
   Search,
   Star,
   SlidersHorizontal,
@@ -188,6 +191,10 @@ export function Library() {
     <aside className="left">
       <div className="panel-title">
         <h2>Library</h2>
+        <button className="imageAction" onClick={() => modal({ type: 'image' })}>
+          <ImagePlus />
+          Import image
+        </button>
         <Btn label="Collapse library" icon={PanelLeftClose} onClick={() => setLeft(false)} />
       </div>
       <div className="tabs">
@@ -291,6 +298,11 @@ export function Library() {
           </div>
         }
       />
+      <button className="describeAction" onClick={() => modal('describe')}>
+        <Feather />
+        Describe your house
+        <ChevronRight />
+      </button>
       <button
         className="sources"
         aria-label={indexing ? 'Indexing content' : 'Game content'}

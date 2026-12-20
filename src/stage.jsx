@@ -258,6 +258,7 @@ export function Stage() {
   const issues = d.layers.filter(
     (l) =>
       !l.sub &&
+      !l.icon?.png &&
       (!db.catalog.has(keyOf(l)) ||
         failed.has(keyOf(l)) ||
         (l.source && l.source !== db.catalog.get(keyOf(l))?.source)),

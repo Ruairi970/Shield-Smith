@@ -1,8 +1,12 @@
+import { Describe } from './Describe.jsx'
+import { ImageImport, IconPack, isPicture } from './Import.jsx'
+import { imageLayers } from './icons.mjs'
 import React, { useEffect, useState, useRef, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown,
   FilePlus,
+  Feather,
   Copy,
   Clipboard,
   FolderOpen,
@@ -346,6 +350,7 @@ function App() {
       mutate((l) => {
         if (!l.sub)
           Object.assign(l, ref(asset), {
+            icon: undefined,
             colors: Array.from(
               { length: asset.slots ?? 3 },
               (_, i) => l.colors[i] || [gold, cream, red][i],
@@ -488,6 +493,7 @@ function App() {
   }
   async function readFile(f) {
     if (!f) return
+    if (isPicture(f)) return modal({ type: 'image', file: f })
     if (f.size > 32e6) {
       notice('Choose a design file under 32 MB.')
       return
@@ -645,7 +651,7 @@ function App() {
         <input
           hidden
           type="file"
-          accept=".txt,.shieldsmith,.json,.coa"
+          accept=".txt,.shieldsmith,.json,.coa,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.svg"
           ref={picker}
           onChange={(e) => {
             readFile(e.target.files[0])
@@ -799,6 +805,9 @@ function Menu() {
             </Item>
           )}
           <hr />
+          <Item icon={Feather} onClick={() => show('describe')}>
+            Describe your house
+          </Item>
           <Item icon={GitFork} onClick={() => show('cadet')}>
             Create cadet branch
           </Item>
@@ -865,6 +874,7 @@ function Dialogs() {
     [qty, Q] = useState(6),
     [gap, G] = useState(100),
     [copied, C] = useState(false)
+  const [enabled, confirmPack] = useState(false)
   const [ready, R] = useState(false)
   const [modKey, K] = useState(root.key || '')
   const [projects] = useState(() => get('projects', []))
@@ -880,6 +890,8 @@ function Dialogs() {
       {err && <p className="error">{err}</p>}
     </Modal>
   )
+  if (popup === 'describe') return <Describe close={close} />
+  if (popup.type === 'image') return <ImageImport close={close} file={popup.file} />
   if (popup.type === 'asset') return <AssetInfo item={popup.item} close={close} />
   if (popup === 'import')
     return wrap(
@@ -1101,7 +1113,8 @@ function Dialogs() {
     )
   if (popup === 'export') {
     const { errors, warnings } = validate(root, db.catalog, db.colors, failed, db.local)
-    const disabled = !!errors.length || !ready || a.indexing
+    const images = imageLayers(root)
+    const disabled = !!errors.length || !ready || a.indexing || (images.size > 0 && !enabled)
     async function copy() {
       try {
         await writeClipboard(serialize(root))
@@ -1115,9 +1128,10 @@ function Dialogs() {
       let found = false
       function walk(doc, path) {
         const missing = (l) =>
-          !db.catalog.has(keyOf(l)) ||
-          failed.has(keyOf(l)) ||
-          (l.source && db.catalog.get(keyOf(l))?.source !== l.source)
+          !l.icon?.png &&
+          (!db.catalog.has(keyOf(l)) ||
+            failed.has(keyOf(l)) ||
+            (l.source && db.catalog.get(keyOf(l))?.source !== l.source))
         for (const l of doc.layers) {
           if (l.sub) {
             walk(l.sub, [...path, l.id])
@@ -1144,9 +1158,16 @@ function Dialogs() {
           <Thumb design={root} shape={view.shape} />
           <div>
             <b>{root.name}</b>
-            <p>Open your coat of arms editor in CK3 and select Paste from Clipboard.</p>
+            <p>
+              {images.size
+                ? 'Enable the icon mod before you paste this design in CK3.'
+                : 'Open your coat of arms editor in CK3 and select Paste from Clipboard.'}
+            </p>
           </div>
         </div>
+        {images.size > 0 && (
+          <IconPack images={images} download={download} enabled={enabled} onConfirm={confirmPack} />
+        )}
         {errors.length > 0 && (
           <div className="errors">
             {errors.map((m) => (

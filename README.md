@@ -14,6 +14,14 @@ An offline coat of arms editor for Crusader Kings III. This is an unsigned, unof
 
 **Game content** at the bottom left says **Starter** until a game library is found. Starter images are independent drawings mapped to documented base-game filenames. Their shapes, margins, paint, colours and details can differ in CK3. Choose **Locate Crusader Kings III** and select the main game folder for real artwork. **Linked** means local game files were indexed. It does not certify compatibility.
 
+## New in Preview 2
+
+**Describe your house** is below the library. Try “A northern explorer discovered a blue dragon under a bright star. Midnight blue, silver and pale gold.” Compare up to four suggestions, choose one, and try “remove the star and add a crown”. The [offline assistant](docs/Roadmap.md) uses English rules, library names and tags. It keeps locked layers, can preserve the background and opens the chosen result as editable heraldry.
+
+![Four suggested shields based on a northern explorer's story](docs/House-suggestions.png)
+
+**Import image** is next to the library title. Choose Blocks for a no-mod approximation, Tintable for a single recolourable emblem, or Full colour for a texture with transparency. Both texture modes require a local mod that you can download under **Use in CK3**. See the [illustrated import and installation guide](docs/Image-import.md). These routes still need live game testing.
+
 ## Make a design
 
 * Click a **Background**, then add **Symbols** by clicking or dragging. Try searching for “dragon”, “blade” or “night”. Click the star on a tile to favourite it. Right-click to add tags or choose a local name.
@@ -36,7 +44,7 @@ ShieldSmith never writes to your saves, game, Workshop, launcher database or mod
 
 ## Recovery and shortcuts
 
-Use Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z to walk through edits. Escape cancels dragging. Use Ctrl+C/V/D for selection copy, paste and duplicate, arrows to nudge, Shift for larger steps and Delete to remove. **File → Projects & versions** restores recent states. Autosave runs after a short pause and is local to the app profile. Keep project files for long-term storage or transfers. A project stores references. It does not bundle the game or any mod.
+Use Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z to walk through edits. Escape cancels dragging. Use Ctrl+C/V/D for selection copy, paste and duplicate, arrows to nudge, Shift for larger steps and Delete to remove. **File → Projects & versions** restores recent states. Autosave runs after a short pause and is local to the app profile. Keep project files for long-term storage or transfers. A project stores game and mod references and embeds artwork converted through Import image. Save the original image separately.
 
 ## Other ways to run
 
