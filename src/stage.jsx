@@ -12,13 +12,25 @@ import {
   RotateCw,
   Shield,
   Square,
+  Crown,
+  Columns2,
+  Database,
+  X,
   ChevronLeft,
   AlertTriangle,
   ScanEye,
 } from 'lucide-react'
-import { Btn, Dropdown, useApp, Thumb } from './ui.jsx'
-import { clamp, bounds, keyOf } from './model.mjs'
-import { render, subscribe, shapes, hit, failed } from './render.mjs'
+import { Btn, Dropdown, useApp } from './ui.jsx'
+import { clamp, bounds } from './model.mjs'
+import { render, subscribe, hit, failed } from './render.mjs'
+import { previewDetails, shapes, clothKey } from './preview.mjs'
+import { checkContent } from './script.mjs'
+
+const modes = [
+  ['Shield', Shield, 'Display with a decorative frame and lighting'],
+  ['Game', Crown, 'Preview the game artwork, cloth and outline'],
+  ['Flat', Square, 'Show the entire square texture without shading'],
+]
 const pct = (n) => 100 * n + '%'
 function snapEdge(b, axis, targets, threshold) {
   let delta = threshold,
@@ -72,7 +84,9 @@ export function Stage() {
   const can = useRef(),
     box = useRef(),
     drag = useRef(),
-    scene = useRef()
+    scene = useRef(),
+    mini = useRef(),
+    iconButton = useRef()
   const hide = () => {
     B(false)
     G([])
@@ -81,12 +95,17 @@ export function Stage() {
     Z(1)
     P([0, 0])
   }
-  const shapeItems = [
-    ...shapes,
-    ...[...db.catalog.values()]
-      .filter((v) => v.kind === 'shape')
-      .map((v) => ({ value: v.id, label: v.name })),
-  ]
+  const style = a.previewMode
+  const status = previewDetails(db, failed, style.shape)
+  const shapeItems = React.useMemo(
+    () => [
+      ...shapes,
+      ...[...db.catalog.values()]
+        .filter((v) => v.kind === 'shape')
+        .map((v) => ({ value: v.id, label: v.name })),
+    ],
+    [db],
+  )
 
   const boxes = ids
     .map((id) => d.layers.find((l) => l.id === id))
@@ -104,8 +123,20 @@ export function Stage() {
               Math.ceil((c.getBoundingClientRect().width * devicePixelRatio * 1.35) / 32) * 32,
             ),
           )
-      if (c.width !== size) c.width = c.height = size
-      render(c, a.hover || d, { ...view, moving: a.moving })
+      // Keep the cloth pass responsive during gestures. Restore the full
+      // sampling resolution immediately after the interaction completes.
+      const dragLimit = db.catalog.has(clothKey) && zoom <= 1 ? 384 : 512
+      const resolution = style.game ? Math.min(size, a.moving ? dragLimit : 1024) : size
+      if (c.width !== resolution) c.width = c.height = resolution
+      render(c, a.hover || d, { ...style, moving: a.moving })
+      // Downsample the visible artwork itself. This includes the selected
+      // outline and material, and keeps the small icons in sync on hover.
+      for (const icon of mini.current?.querySelectorAll('canvas') || []) {
+        const g = icon.getContext('2d')
+        g.imageSmoothingQuality = 'high'
+        g.clearRect(0, 0, icon.width, icon.height)
+        g.drawImage(c, 0, 0, icon.width, icon.height)
+      }
     }
     draw()
     const off = subscribe(() => {
@@ -122,7 +153,15 @@ export function Stage() {
       off()
       obs.disconnect()
     }
-  }, [d, db, view, zoom, a.hover, a.moving])
+  }, [d, db, view, zoom, a.hover, a.moving, small])
+  useEffect(() => {
+    if (!small) return
+    const outside = (e) => {
+      if (!mini.current?.contains(e.target) && !iconButton.current?.contains(e.target)) T(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [small])
   useEffect(() => {
     B(false)
     fit()
@@ -176,7 +215,7 @@ export function Stage() {
       drag.current = { pan, x: e.clientX, y: e.clientY }
       return
     }
-    const l = action === 'move' ? here(p) && hit(d, p.x, p.y) : focus
+    const l = action === 'move' ? here(p) && hit(d, p.x, p.y, style) : focus
     if (!l) {
       hide()
       select([], 'hide')
@@ -255,17 +294,10 @@ export function Stage() {
   function zoomBy(factor) {
     Z((v) => clamp(Math.round(v * factor * 100) / 100, 0.3, 5))
   }
-  const issues = d.layers.filter(
-    (l) =>
-      !l.sub &&
-      !l.icon?.png &&
-      (!db.catalog.has(keyOf(l)) ||
-        failed.has(keyOf(l)) ||
-        (l.source && l.source !== db.catalog.get(keyOf(l))?.source)),
-  )
-  const missing = !db.catalog.has(keyOf(d.bg)) || failed.has(keyOf(d.bg))
+  const invalid =
+    !a.indexing && checkContent(d, db.catalog, db.colors, failed, db.local).errors.length > 0
   return (
-    <main className="stage">
+    <main className={'stage' + (style.game ? ' game-view' : '')}>
       <div className="stage-top">
         <div className="row">
           {!left && <Btn icon={PanelLeftOpen} label="Open library" onClick={() => setLeft(true)} />}
@@ -275,15 +307,22 @@ export function Stage() {
               Return to design
             </button>
           ) : (
-            <div className="mode">
-              <button className={!view.flat ? 'active' : ''} onClick={() => setView({ flat: false })}>
-                <Shield />
-                Shield
-              </button>
-              <button className={view.flat ? 'active' : ''} onClick={() => setView({ flat: true })}>
-                <Square />
-                Flat
-              </button>
+            <div className="mode" role="group" aria-label="Preview mode">
+              {modes.map(([name, Icon, title]) => {
+                const active = name === (style.flat ? 'Flat' : style.game ? 'Game' : 'Shield')
+                return (
+                  <button
+                    key={name}
+                    className={active ? 'active' : ''}
+                    title={title}
+                    aria-pressed={active}
+                    onClick={() => setView({ flat: name === 'Flat', game: name === 'Game' })}
+                  >
+                    <Icon />
+                    {name}
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
@@ -291,14 +330,22 @@ export function Stage() {
           {!view.flat && (
             <Dropdown
               label="Preview shape"
-              value={view.shape}
+              value={style.shape}
               items={shapeItems}
-              onChange={(shape) => setView({ shape })}
+              onChange={(shape) => setView(style.game ? { gameShape: shape } : { shape })}
             >
-              {db.catalog.get(view.shape)?.name || view.shape}
+              {db.catalog.get(style.shape)?.name || style.shape}
             </Dropdown>
           )}
-          <Btn label="Preview at icon sizes" icon={ScanEye} active={small} onClick={() => T(!small)} />
+          <span ref={iconButton} className="sizeToggle">
+            <Btn
+              label="Preview at icon sizes"
+              icon={ScanEye}
+              active={small}
+              aria-expanded={small}
+              onClick={() => T(!small)}
+            />
+          </span>
           {!right && (
             <Btn label="Open properties" icon={PanelRightOpen} onClick={() => setRight(true)} />
           )}
@@ -318,13 +365,13 @@ export function Stage() {
         onWheel={(e) => zoomBy(Math.exp(-e.deltaY * 0.0013))}
         onDoubleClick={(e) => {
           const p = point(e),
-            l = hit(d, p.x, p.y)
+            l = hit(d, p.x, p.y, style)
           if (l?.sub) enter(l.id)
         }}
         onContextMenu={(e) => {
           e.preventDefault()
           let p = point(e),
-            l = hit(d, p.x, p.y)
+            l = hit(d, p.x, p.y, style)
           if (l) {
             if (!ids.includes(l.id)) select([l.id])
             context(e)
@@ -402,19 +449,48 @@ export function Stage() {
         </div>
       </div>
       {small && (
-        <div className="sizes">
-          {[24, 48, 96].map((k) => (
-            <div key={k} style={{ width: k }}>
-              <Thumb design={d} shape={view.shape} />
-              {k}px
-            </div>
-          ))}
-        </div>
+        <section className="sizes" ref={mini} aria-label="Icon sizes">
+          <div className="row">
+            <strong>Icon sizes</strong>
+            <Btn label="Close icon sizes" icon={X} onClick={() => T(false)} />
+          </div>
+          <div className="sizeStrip">
+            {[24, 48, 96].map((k) => (
+              <div key={k} style={{ width: k }}>
+                <canvas width={k} height={k} />
+                {k}px
+              </div>
+            ))}
+          </div>
+        </section>
       )}
-      {(issues.length || missing || d.parent) && !a.indexing ? (
+      {style.game ? (
+        <div className="game-info">
+          {invalid ? (
+            <button onClick={() => modal('export')}>
+              <AlertTriangle />
+              Check design
+            </button>
+          ) : (
+            <button title={status.frame + ' • ' + status.cloth} onClick={() => modal('content')}>
+              <Database />
+              {a.indexing ? 'Reading files…' : status.label}
+            </button>
+          )}
+          <i />
+          <button
+            onClick={() => modal('compare')}
+            aria-label="Compare with CK3"
+            title="Compare with a CK3 screenshot"
+          >
+            <Columns2 />
+            Compare
+          </button>
+        </div>
+      ) : invalid ? (
         <button className="warning" onClick={() => modal('export')}>
           <AlertTriangle />
-          Check missing content
+          Check design
         </button>
       ) : null}
       <div className="toolbar">

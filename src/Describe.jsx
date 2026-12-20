@@ -32,7 +32,7 @@ const stories = [
   ],
 ]
 export function Describe({ close, projects }) {
-  const { db, root, prefs, view, open, indexing, modal } = useApp()
+  const { db, root, prefs, previewMode, open, indexing, modal } = useApp()
   const [text, T] = useState(''),
     [change, C] = useState(''),
     [keep, K] = useState(false)
@@ -56,7 +56,7 @@ export function Describe({ close, projects }) {
     if (!batch) {
       B(true)
       try {
-        batch = await pageOf(more, db, view.shape)
+        batch = await pageOf(more, db, previewMode.shape)
         if (!batch.length) throw Error('unavailable')
         setPages([...pages, batch])
       } catch {
@@ -88,9 +88,9 @@ export function Describe({ close, projects }) {
         lockBackground: keep,
         previous,
         style: refine ? previous.style : style,
-        shape: view.shape,
+        shape: previewMode.shape,
       })
-      const next = await suggestShields(req, db, view.shape, projects)
+      const next = await suggestShields(req, db, previewMode.shape, projects)
       if (!next.candidates.length) {
         E(
           next.warnings.join(' ') ||
@@ -160,7 +160,7 @@ export function Describe({ close, projects }) {
                   onClick={() => setStyle(id)}
                   disabled={busy}
                 >
-                  {previews && <Thumb design={roll[index]} px={124} shape={view.shape} />}
+                  {previews && <Thumb design={roll[index]} px={124} {...previewMode} />}
                   {label}
                 </button>
               ))}
@@ -248,9 +248,9 @@ export function Describe({ close, projects }) {
                 onClick={() => S(i)}
               >
                 <div className="choiceArt">
-                  <Thumb design={c.design} shape={view.shape} px={352} />
+                  <Thumb design={c.design} {...previewMode} px={352} />
                   <span>
-                    <Thumb design={c.design} shape={view.shape} px={36} />
+                    <Thumb design={c.design} {...previewMode} px={36} />
                   </span>
                 </div>
                 <b>

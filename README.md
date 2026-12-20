@@ -2,19 +2,26 @@
 
 An offline coat of arms editor for Crusader Kings III. This is an unsigned, unofficial Windows x64 preview build. Automated checks use synthetic game content. Paradox Launcher discovery on real player installations and the final result in CK3 still need verification.
 
-[Download Windows setup (.exe)](https://github.com/Ruairi970/Shield-Smith/releases/download/v1.0.0-preview.5/ShieldSmith-Setup-x64.exe) · [Portable ZIP and browser edition](https://github.com/Ruairi970/Shield-Smith/releases/tag/v1.0.0-preview.5) · [Compatibility](docs/Compatibility.md) · [Test results](docs/Verification.md)
+[Download Windows setup (.exe)](https://github.com/Ruairi970/Shield-Smith/releases/download/v1.0.0-preview.6/ShieldSmith-Setup-x64.exe) · [Portable ZIP and browser edition](https://github.com/Ruairi970/Shield-Smith/releases/tag/v1.0.0-preview.6) · [Compatibility](docs/Compatibility.md) · [Test results](docs/Verification.md)
 
 ![ShieldSmith editor with the House Valemont design and symbol library](docs/ShieldSmith-Preview.png)
 
 ## Start on Windows 10 or 11
 
-1. Run **ShieldSmith-Setup-x64.exe** from the [release](https://github.com/Ruairi970/Shield-Smith/releases/tag/v1.0.0-preview.5). It installs for your Windows account and adds a Start menu entry. Windows may identify the publisher as unknown. Only run files from a source you trust.
+1. Run **ShieldSmith-Setup-x64.exe** from the [release](https://github.com/Ruairi970/Shield-Smith/releases/tag/v1.0.0-preview.6). It installs for your Windows account and adds a Start menu entry. Windows may identify the publisher as unknown. Only run files from a source you trust.
 2. Launch ShieldSmith from Start. For the portable edition, extract the whole Windows ZIP into a new folder and run **ShieldSmith.exe** inside it. Both builds include the runtime.
 3. Start with the displayed arms or use **File → New design**. Six sample projects are in `examples`.
 
 **Game content** at the bottom left says **Starter** until a game library is found. Starter images are independent drawings mapped to documented base-game filenames. Their shapes, margins, paint, colours and details can differ in CK3. Choose **Locate Crusader Kings III** and select the main game folder for real artwork. **Linked** means local game files were indexed. It does not certify compatibility.
 
-## New in Preview 5
+## New in Preview 6
+
+* Choose **Game** for a preview using the active CK3 artwork, dynasty outline and fabric texture when available. ShieldSmith starts in this view when it detects a game folder and you have no saved mode preference. The button below the shield identifies missing resources and opens content settings.
+* Choose **Game → Compare** to line up a local CK3 screenshot with your design. Use the divider to inspect placement, then **Differences** to see where the colours disagree. The [illustrated guide](docs/Game-preview.md) explains alignment and the limits of this comparison.
+* The eye button shows 24, 48 and 96 pixel copies of the current view. Previews for recolouring, image import, suggested designs and cadet branches follow the same display choice.
+* In Game view, **Use in CK3 → Game preview PNG** saves the clipped design with the available cloth shading. The view, frame and screenshot stay out of your CK3 text.
+
+## House colours and collections
 
 * **Recolour** previews five palettes on the whole design. Cycle the inks, adjust individual colours or keep the field. One undo restores the previous palette.
 * **Roll of arms → House card** adds house words to a project and creates a printable PNG. Try “House Ironbell. Our words are ‘We wake the sleeping’.” in the story editor. The card keeps the words. CK3 receives the artwork.
@@ -63,7 +70,7 @@ Compare up to four designs at a time. **More designs** shows additional arrangem
 * **More options** has exact position, independent width and height, and **Show on** for divided fields. **Arrange & mirror** creates copies with adjustable spacing. Select multiple symbols with Shift, or press Ctrl+A. Use Ctrl+G for grouping and Alt-click a layer to select an individual member.
 * Drag layers to change stacking. Hidden layers stay in the project and are omitted from CK3 output. Locks, groups, zoom, preview shape, lighting and frame are editor settings.
 * Under **Designs**, pick an example, recent design or installed house. **Cadet branch** makes editable variations. **Combine** uses another example or recent project. Open a second house once to make it available. Double-click a section to edit it and use **Return to design** to go back.
-* The shield view is a styled preview. Switch to **Flat** for the square artwork. Use the eye beside the shape selector to check small icons.
+* Use **Shield** for a decorative presentation, **Game** to check against installed assets and **Flat** to see the entire square, including artwork beyond the outline.
 
 ## Import and apply
 

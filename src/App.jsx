@@ -1,3 +1,5 @@
+import { Compare } from './Compare.jsx'
+import { previewFor, previewDetails } from './preview.mjs'
 import { Book } from './Book.jsx'
 import { Recolour } from './Recolour.jsx'
 import { Cadet } from './Cadet.jsx'
@@ -80,7 +82,14 @@ function download(filename, data) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
 }
-const defaults = { flat: false, shape: 'Heater', snap: true, grid: false }
+const defaults = {
+  flat: false,
+  game: undefined,
+  gameShape: undefined,
+  shape: 'Heater',
+  snap: true,
+  grid: false,
+}
 // Share untouched nested documents during a drag. Mutations are confined to
 // scalar transforms in the active section until the gesture is committed.
 function copyPath(doc, path) {
@@ -605,6 +614,7 @@ function App() {
     start,
     cancel,
     view,
+    previewMode: previewFor(view, db),
     setView,
     prefs,
     preference,
@@ -659,7 +669,7 @@ function App() {
         className="app"
         onDrop={(e) => {
           e.preventDefault()
-          readFile(e.dataTransfer.files[0])
+          if (popup !== 'compare') readFile(e.dataTransfer.files[0])
         }}
         onDragOver={(e) => e.preventDefault()}
       >
@@ -882,12 +892,13 @@ function Dialogs() {
       ids,
       select,
       focus,
-      view,
       notice,
       setTab,
       setLeft,
     } = a
   const close = () => modal(null)
+  const style = a.previewMode
+  const status = previewDetails(db, failed, style.shape)
   const [text, T] = useState(''),
     [err, E] = useState(''),
     [which, W] = useState(0),
@@ -902,16 +913,17 @@ function Dialogs() {
   const [projects] = useState(() => get('projects', []))
   useEffect(() => {
     if (popup === 'export')
-      prepare(root, view.shape)
+      prepare(root, style.shape)
         .then(() => R(true))
         .catch(() => E('An image failed to load. Check game content.'))
-  }, [popup, db])
+  }, [popup, db, style.shape])
   const wrap = (title, children, cls = '') => (
     <Modal title={title} onClose={close} className={cls}>
       {children}
       {err && <p className="error">{err}</p>}
     </Modal>
   )
+  if (popup === 'compare') return <Compare close={close} style={style} />
   if (popup === 'book') return <Book close={close} projects={projects} download={download} />
   if (popup === 'colours') return <Recolour close={close} />
   if (popup === 'describe') return <Describe close={close} projects={projects} />
@@ -995,6 +1007,18 @@ function Dialogs() {
                 ' designs indexed.'
               : 'Using the starter library. Locate your game to preview the actual CK3 artwork.'}
         </p>
+        {style.game && (
+          <div className="assetFacts">
+            <div>
+              <small>Outline</small>
+              {status.frame}
+            </div>
+            <div>
+              <small>Cloth</small>
+              {status.cloth}
+            </div>
+          </div>
+        )}
         <button className="primary" onClick={a.locate}>
           <FolderSearch />
           Locate Crusader Kings III
@@ -1109,6 +1133,10 @@ function Dialogs() {
           rotate. Use Shift to select several and Alt to bypass snapping or select a group member.
         </p>
         <p>
+          Choose Game to see the installed textures without the decorative frame. Select Compare to line
+          up a CK3 screenshot. Flat shows artwork outside the shield.
+        </p>
+        <p>
           Use the palette in the top bar to recolour the whole shield. Open Roll of arms to give your
           house a motto, keep a copy or export a collection.
         </p>
@@ -1133,7 +1161,7 @@ function Dialogs() {
           ))}
         </div>
         <small>
-          ShieldSmith 1.0.0 Preview 5 · Unofficial fan tool. Starter illustrations from WappenWiki and
+          ShieldSmith 1.0.0 Preview 6 · Unofficial fan tool. Starter illustrations from WappenWiki and
           Azgaar via Armoria, including CC BY-NC-SA 3.0 art. See the bundled credits for individual
           licences. Frame and lighting are previews only.
         </small>
@@ -1183,7 +1211,7 @@ function Dialogs() {
       'Use in CK3',
       <>
         <div className="exportInfo">
-          <Thumb design={root} shape={view.shape} />
+          <Thumb design={root} {...style} />
           <div>
             <b>{root.name}</b>
             <p>
@@ -1247,7 +1275,7 @@ function Dialogs() {
             onClick={async () =>
               download(
                 root.name + ' transparent.png',
-                await png(root, { shape: view.shape, plain: true }, Number(resolution)),
+                await png(root, { shape: style.shape, plain: true }, Number(resolution)),
               )
             }
           >
@@ -1258,12 +1286,12 @@ function Dialogs() {
             disabled={!ready || errors.some((s) => s.startsWith('Missing '))}
             onClick={async () =>
               download(
-                root.name + ' shield.png',
-                await png(root, { shape: view.shape }, Number(resolution)),
+                root.name + (style.game ? ' game' : ' shield') + '.png',
+                await png(root, { shape: style.shape, game: style.game }, Number(resolution)),
               )
             }
           >
-            Shield preview PNG
+            {style.game ? 'Game preview PNG' : 'Shield preview PNG'}
           </Item>
         </div>
         <details>

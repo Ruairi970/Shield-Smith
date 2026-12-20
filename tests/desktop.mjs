@@ -8,6 +8,16 @@ const base = fs.mkdtempSync(path.join(os.tmpdir(), 'smith-test-'))
 const steam = path.join(base, 'Steam')
 const game = path.join(steam, 'steamapps/common/Crusader Kings III/game')
 gameFiles(game)
+put(
+  game,
+  'gfx/coat_of_arms/coa_mask_texture.dds',
+  texture(32, 32, () => [247, 160, 128, 0]),
+)
+put(
+  game,
+  'gfx/interface/coat_of_arms/frames/dynasty_mask.dds',
+  texture(32, 32, (x) => [0, 0, 0, x < 8 ? 0 : 255]),
+)
 const workshop = path.join(steam, 'steamapps/workshop/content/1158310/12121')
 put(workshop, 'descriptor.mod', 'name="Sample Heraldry"')
 put(workshop, 'gfx/coat_of_arms/colored_emblems/ce_silver_owl.dds', texture())
@@ -38,6 +48,15 @@ try {
     )
     console.log('Installed Windows build loaded', await app.evaluate(({ app }) => app.getVersion()))
   }
+  await p.getByRole('button', { name: 'Game assets', exact: true }).waitFor()
+  await p.waitForFunction(() => {
+    const c = document.querySelector('.canvas')
+    const alpha = (f) =>
+      c.getContext('2d').getImageData(Math.floor(c.width * f), Math.floor(c.height / 2), 1, 1).data[3]
+    return alpha(0.2) === 0 && alpha(0.3) === 255
+  })
+  assert.equal(await p.getByLabel('Preview shape').inputValue(), 'shape:dynasty_mask')
+  console.log('Game preview with synthetic cloth and dynasty outline passed')
   await p.getByRole('button', { name: 'Roll of arms', exact: true }).click()
   await p.getByLabel('House words', { exact: true }).fill('The hills answer us')
   await p.getByRole('button', { name: 'Save details', exact: true }).click()

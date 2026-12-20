@@ -76,7 +76,7 @@ export function Item({ icon: I, children, shortcut, ...props }) {
     </button>
   )
 }
-export function Thumb({ a, colors, design, shape = 'Heater', flat = false, px = 120 }) {
+export function Thumb({ a, colors, design, shape = 'Heater', flat = false, game = false, px = 120 }) {
   const ref = useRef(),
     [bad, setBad] = useState(false)
   const { db } = useApp()
@@ -85,11 +85,11 @@ export function Thumb({ a, colors, design, shape = 'Heater', flat = false, px = 
       done = false
     const c = ref.current
     if (!c) return
-    const key = a?.stamp && a.stamp + ':v1:' + (colors || []).join('')
+    const key = a?.stamp && a.stamp + ':v2:' + (colors || []).join('')
     const paint = () => {
       if (cancel || done) return
       if (design) {
-        render(c, design, { shape, flat, thumb: px < 400 })
+        render(c, design, { shape, flat, game, thumb: !game && px < 400 })
         return
       }
       if (!a || failed.has(a.id)) {
@@ -123,7 +123,7 @@ export function Thumb({ a, colors, design, shape = 'Heater', flat = false, px = 
       cancel = true
       off()
     }
-  }, [a, design, colors?.join(), db, shape, flat, px])
+  }, [a, design, colors?.join(), db, shape, flat, game, px])
   return (
     <>
       <canvas style={bad ? { display: 'none' } : undefined} ref={ref} width={px} height={px} />

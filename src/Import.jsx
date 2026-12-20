@@ -71,7 +71,7 @@ function convert(src, mode, n, limit, remove, block, scale) {
   return l
 }
 export function ImageImport({ close, file }) {
-  const { db, d, select, update, view } = useApp()
+  const { db, d, select, update, previewMode } = useApp()
   const [src, S] = useState(),
     [error, E] = useState(''),
     [busy, B] = useState(false),
@@ -213,11 +213,7 @@ export function ImageImport({ close, file }) {
             <small>Original</small>
           </div>
           <div>
-            {result.design ? (
-              <Thumb design={result.design} shape={view.shape} px={320} />
-            ) : (
-              <span>—</span>
-            )}
+            {result.design ? <Thumb design={result.design} {...previewMode} px={320} /> : <span>—</span>}
             <small>
               {full
                 ? 'Texture preview'

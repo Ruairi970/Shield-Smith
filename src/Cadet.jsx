@@ -6,7 +6,7 @@ import { checkBranches } from './proofs.mjs'
 import { failed } from './render.mjs'
 
 export function Cadet({ close }) {
-  const { root, db, view, open } = useApp()
+  const { root, db, previewMode, open } = useApp()
   const [mark, setMark] = useState('')
   const [result, setResult] = useState(null)
   const options = branchMarks(db, failed)
@@ -16,7 +16,7 @@ export function Cadet({ close }) {
     let current = true
     const request = brief(root, { mark: key })
     const items = deterministic.generate(request, db, { failed })
-    checkBranches(root, items, db, view.shape)
+    checkBranches(root, items, db, previewMode.shape)
       .then((data) => {
         if (current) setResult({ key, data })
       })
@@ -26,14 +26,14 @@ export function Cadet({ close }) {
     return () => {
       current = false
     }
-  }, [db, key, root, view.shape])
+  }, [db, key, root, previewMode.shape])
   const items = result?.key === key ? result?.data : null
   return (
     <Modal title="Create a cadet branch" onClose={close} className="branchesDialog">
       <div className="branchBody">
         <div className="ancestor">
           <h3>Parent house</h3>
-          <Thumb design={root} px={360} shape={view.shape} />
+          <Thumb design={root} px={360} {...previewMode} />
           <b>{root.name}</b>
           <small>
             Choose a new palette or add a mark of descent. Your original stays in recent projects.
@@ -62,9 +62,9 @@ export function Cadet({ close }) {
             {items.map((c) => (
               <button key={c.title} aria-label={c.title} onClick={() => open(c.design)}>
                 <div className="choiceArt">
-                  <Thumb design={c.design} shape={view.shape} px={300} />
+                  <Thumb design={c.design} {...previewMode} px={300} />
                   <span>
-                    <Thumb design={c.design} shape={view.shape} px={36} />
+                    <Thumb design={c.design} {...previewMode} px={36} />
                   </span>
                 </div>
                 <b>{c.title}</b>

@@ -294,7 +294,7 @@ export function serialize(d, key = 'coa_rd_dynasty_1') {
   if (!/^[\w.-]+$/.test(key)) throw Error('name')
   return [key + ' = {', ...indent(body(d)), '}'].join('\n') + '\n'
 }
-export function validate(doc, catalog, table = named, failed = new Set(), local = false) {
+export function checkContent(doc, catalog, table = named, failed = new Set(), local = false) {
   const errors = new Set(),
     warnings = new Set(),
     mods = new Map()
@@ -393,12 +393,16 @@ export function validate(doc, catalog, table = named, failed = new Set(), local 
         name +
         '. Enable it in CK3.',
     )
+  return { errors: [...errors], warnings: [...warnings] }
+}
+export function validate(doc, ...settings) {
+  const result = checkContent(doc, ...settings)
   try {
     const script = serialize(doc)
     if (parse(script).length !== 1) throw Error()
     readScript(script)
   } catch {
-    errors.add('The design could not be converted. Check the imported definition.')
+    result.errors.push('The design could not be converted. Check the imported definition.')
   }
-  return { errors: [...errors], warnings: [...warnings] }
+  return result
 }

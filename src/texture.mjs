@@ -2,24 +2,42 @@ import { parseDDSHeader, decodeImage } from 'dds-ktx-parser'
 export function decode(bytes, filename, thumb = false) {
   const b = new Uint8Array(bytes)
   if (/\.tga$/i.test(filename)) {
+    if (b.length < 18) throw Error('Truncated TGA')
     const v = new DataView(b.buffer),
       w = v.getUint16(12, true),
       h = v.getUint16(14, true),
-      step = b[16] / 8
+      step = b[16] / 8,
+      rle = b[2] === 10
     if (
       ![24, 32].includes(b[16]) ||
-      b[2] !== 2 ||
+      (!rle && b[2] !== 2) ||
       b[1] ||
-      w * h > 16777216 ||
-      18 + b[0] + w * h * step > b.length
+      b[17] & 192 ||
+      !w ||
+      !h ||
+      w * h > 16777216
     )
-      throw Error('TGA')
+      throw Error('Unsupported TGA')
     const data = new Uint8ClampedArray(w * h * 4)
-    for (let i = 0; i < w * h; i++) {
-      const src = 18 + b[0] + step * i,
-        row = Math.floor(i / w),
-        j = 4 * ((b[17] & 32 ? row : h - 1 - row) * w + (i % w))
-      data.set([b[src + 2], b[src + 1], b[src], step === 4 ? b[src + 3] : 255], j)
+    let src = 18 + b[0],
+      i = 0
+    while (i < w * h) {
+      const packet = rle ? b[src++] : 0,
+        repeat = packet & 128,
+        count = rle ? (packet & 127) + 1 : w * h
+      if (i + count > w * h || src + (repeat ? 1 : count) * step > b.length)
+        throw Error('Invalid TGA packet')
+      for (let end = i + count; i < end; i++) {
+        const row = Math.floor(i / w),
+          col = i % w,
+          j = 4 * ((b[17] & 32 ? row : h - 1 - row) * w + (b[17] & 16 ? w - 1 - col : col))
+        data[j] = b[src + 2]
+        data[j + 1] = b[src + 1]
+        data[j + 2] = b[src]
+        data[j + 3] = step === 4 ? b[src + 3] : 255
+        if (!repeat) src += step
+      }
+      if (repeat) src += step
     }
     return { width: w, height: h, data }
   }
@@ -59,7 +77,9 @@ export function tint(raw, kind, cs, mask = [], sample = false) {
       continue
     }
     for (let j = 0; j < 3; j++) {
-      let x = a[j] + (b[j] - a[j]) * g
+      // Game patterns mix the three inks in RGB order over neutral grey.
+      let x = pattern && !sample ? 128 + (a[j] - 128) * r : a[j]
+      x += (b[j] - x) * g
       if (pattern) x += (c[j] - x) * z
       else {
         x += (c[j] - x) * r

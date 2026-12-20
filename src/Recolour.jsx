@@ -4,7 +4,7 @@ import { Modal, Thumb, useApp, Btn } from './ui.jsx'
 import { themes, colourMap, projectInks, recolour } from './colours.mjs'
 
 export function Recolour({ close }) {
-  const { root, db, view, commit } = useApp()
+  const { root, db, previewMode, commit } = useApp()
   const [keep, setKeep] = useState(false)
   const [active, choose] = useState('Original')
   const [custom, setCustom] = useState({})
@@ -34,9 +34,9 @@ export function Recolour({ close }) {
     <Modal title="House colours" className="dyeDialog" onClose={close}>
       <div className="dyePanels">
         <div className="dyePreview">
-          <Thumb design={draft} px={680} shape={view.shape} />
+          <Thumb design={draft} px={680} {...previewMode} />
           <div className="dyeLine">
-            <Thumb design={draft} px={36} shape={view.shape} />
+            <Thumb design={draft} px={36} {...previewMode} />
             <b>{root.name}</b>
           </div>
         </div>
@@ -50,7 +50,7 @@ export function Recolour({ close }) {
                 aria-pressed={active === c.name}
                 onClick={() => choose(c.name)}
               >
-                <Thumb design={c.design} px={168} shape={view.shape} />
+                <Thumb design={c.design} px={168} {...previewMode} />
                 {c.name}
               </button>
             ))}

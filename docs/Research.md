@@ -9,6 +9,12 @@ The build machine had no CK3 installation, saves or launcher. No game or Worksho
 
 The Windows app uses Electron, Node workers and a sandboxed React renderer. This provides one pinned Chromium version with offline packaging and a matching browser test environment. The desktop process owns read-only discovery and local persistence. The browser build is also useful on systems without Steam. No telemetry, remote fonts or online services.
 
+## Preview 6 rendering decisions
+
+The [mask notes](https://github.com/Nargodian/CK3CoatOfArmsEditor/tree/master/docs/specifications) describe two sampling spaces. The cloth samples use field coordinates. A separate frame alpha texture clips the finished image. The [independent renderer](https://github.com/jaynoe/ck3-heraldry-creator/blob/main/src/core/render/render.ts) applies the blue effect once to the completed field. Its overlay function branches on the cloth channel. Canvas hard-light with the cloth as source reproduces that order. The green coverage multiplier comes from the mask notes and acts on individual emblems. ShieldSmith uses the same material treatment for both emblem types. This treatment is an assumption to verify on the player's version.
+
+The [format notes](https://github.com/Nambers/ck3-heraldry/blob/main/docs/ck3-format.md) identify the dynasty outline file. This gives a useful default when the player links a complete installation. The title, faith, culture, interface and active mods can change which outline is appropriate. See [Game preview](Game-preview.md) for a reproducible comparison workflow and current limits.
+
 ## Custom images
 
 * The [CK3 coat of arms reference](https://ck3.paradoxwikis.com/Coat_of_arms_modding) describes file references in coloured and textured emblems. The designer extension section calls for 32-bit uncompressed A8R8G8B8, three special ink colours and a matching text entry for selectable coloured emblems. ShieldSmith writes the documented mask values and a UTF-8 BOM text file with the number of colours and the existing manmade category. Its separate full-colour path uses textured emblems, which have script examples but no equivalent confirmed designer registration here.

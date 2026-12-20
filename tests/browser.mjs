@@ -1,3 +1,4 @@
+import { testVisual } from './visual.mjs'
 import { testBook } from './book.mjs'
 import { testImport, testStory } from './creation.mjs'
 import { chromium } from 'playwright-core'
@@ -95,6 +96,7 @@ try {
     return v
   }
   const flows = { p, clean, css, shot, btn, click, file, download, wait }
+  await testVisual({ ...flows, paste, root })
   await testBook(flows)
   await testStory(flows)
   await testImport(flows)

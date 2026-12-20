@@ -1,16 +1,18 @@
 import { assetFor, keyOf, named, red, gold, cream, blue, each } from './model.mjs'
 import { resolve, rgb } from './script.mjs'
 import { tint } from './texture.mjs'
+import { clothKey, paths } from './preview.mjs'
 import art from '../generated/art.json' with { type: 'json' }
 import loader from '../generated/worker.txt'
 const canvas = (width = 512, height = width) =>
   Object.assign(document.createElement('canvas'), { width, height })
 const ctx = (c) => c.getContext('2d')
 const scratch = new Map()
-function temp(size, k) {
+function temp(size, k, read = false) {
   let t = scratch.get(k)
   if (t?.width !== size) {
     t = canvas(size)
+    if (read) t.getContext('2d', { willReadFrequently: true })
     scratch.set(k, t)
   } else ctx(t).clearRect(0, 0, size, size)
   return t
@@ -179,19 +181,33 @@ async function loadTexture(a, thumb) {
           const img = new Image()
           const url = a.sample ? art[a.art] : URL.createObjectURL(new Blob([buf], { type: 'image/png' }))
           img.src = url
-          await img.decode()
-          if (!a.sample) URL.revokeObjectURL(url)
+          try {
+            await img.decode()
+          } finally {
+            if (!a.sample) URL.revokeObjectURL(url)
+          }
           const scale = Math.min(1, (thumb ? 112 : 2048) / Math.max(img.width, img.height))
           c = canvas(Math.round(img.width * scale), Math.round(img.height * scale))
           ctx(c).drawImage(img, 0, 0, c.width, c.height)
-        } else c = fromPixels(await decodeWorker(buf, a.file, thumb))
+        } else {
+          // These channels store weights. A canvas round trip premultiplies them
+          // by alpha, erasing even fully selected colours in transparent texels.
+          c = await decodeWorker(buf, a.file, thumb)
+          if (!c) throw Error('Invalid texture')
+          if (a.kind === 'pattern' || a.kind === 'cloth')
+            for (let i = 3; i < c.data.length; i += 4) c.data[i] = 255
+        }
       }
-      if (thumb && c.width > 128) {
-        const small = canvas(128, Math.max(1, Math.round((128 * c.height) / c.width)))
-        ctx(small).drawImage(c, 0, 0, small.width, small.height)
+      const scale = 128 / Math.max(c.width, c.height)
+      if (thumb && scale < 1) {
+        const small = canvas(
+          Math.max(1, Math.round(c.width * scale)),
+          Math.max(1, Math.round(c.height * scale)),
+        )
+        ctx(small).drawImage(c.data ? fromPixels(c) : c, 0, 0, small.width, small.height)
         c = small
       }
-      const data = pixels(c)
+      const data = c.data || pixels(c)
       if (!a.sample && a.kind !== 'pattern' && a.kind !== 'shape' && a.kind !== 'cloth') {
         let l = c.width,
           r = 0,
@@ -234,6 +250,7 @@ export async function prepare(d, shape, thumb = false) {
     if (a && !a.icon?.tiles) assets.add(a)
   })
   if (library.has(shape)) assets.add(library.get(shape))
+  if (library.has(clothKey)) assets.add(library.get(clothKey))
   await Promise.all([...assets].map((a) => loadTexture(a, thumb)))
 }
 export async function iconPixels(l) {
@@ -264,6 +281,7 @@ export function imageFor(a, colors, mask = [], thumb = false) {
   }
   if (a.kind === 'textured') return store(k, fromPixels(im))
   if (a.kind === 'cloth') {
+    if (mask[0] === 'paint') return store(k, fromPixels(im))
     const data = im.data.slice()
     for (let i = 0; i < data.length; i += 4) {
       data[i] = data[i + 1] = data[i + 2]
@@ -273,13 +291,17 @@ export function imageFor(a, colors, mask = [], thumb = false) {
   }
   if (a.kind === 'shape') {
     const data = im.data.slice()
-    let alpha = false
-    for (let i = 3; i < data.length; i += 4)
-      if (data[i] < 220) {
-        alpha = true
+    // Standard frames use alpha. Some mods provide a grey mask with
+    // opaque alpha. A solid black RGB channel on its own is not a cutout.
+    let useGrey = false
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] !== 255 || data[i] !== data[i + 1] || data[i] !== data[i + 2]) {
+        useGrey = false
         break
       }
-    if (!alpha) for (let i = 0; i < data.length; i += 4) data[i + 3] = data[i]
+      if (data[i] !== data[0]) useGrey = true
+    }
+    if (useGrey) for (let i = 0; i < data.length; i += 4) data[i + 3] = data[i]
     return store(k, fromPixels({ ...im, data }))
   }
   const cs = [0, 1, 2].map((i) => rgb(colors[i] || named.red))
@@ -289,7 +311,9 @@ export function imageFor(a, colors, mask = [], thumb = false) {
 }
 export const colours = (obj, d) =>
   (obj.icon?.tiles ? obj.colors.map((_, i) => i) : [0, 1, 2]).map(
-    (i) => resolve(obj.colors[i], table, d.bg.colors) || named.red,
+    (i) =>
+      resolve(obj.colors[i], table, d.bg.colors) ||
+      (obj.kind === 'pattern' ? '#808080' : resolve('red', table) || named.red),
   )
 function imageBox(a) {
   return a?.sample && a.bounds ? a.bounds : [0, 0, 1, 1]
@@ -344,9 +368,45 @@ function layer(g, l, a, im, size, relief) {
   paintItem(g, im, a)
   g.restore()
 }
-function designArt(out, d, relief, depth = 0, thumb = false) {
+// The green paint map is in field coordinates, independent of each
+// emblem's rotation and offset. Scale it just once per output resolution.
+let lastPaint
+function paintMap(img, size) {
+  if (!img) return
+  if (lastPaint?.img === img && lastPaint.size === size) return lastPaint.data
+  const c = temp(size, 'coverage', true)
+  ctx(c).drawImage(img, 0, 0, size, size)
+  const pixelsRGBA = pixels(c)
+  const data = new Uint8Array(size * size)
+  for (let j = 0; j < data.length; j++) data[j] = pixelsRGBA[j * 4 + 1]
+  lastPaint = { img, size, data }
+  return data
+}
+function drawPainted(out, g, layer, map, size) {
+  // Clamp *after* multiplying the two alphas, so partially transparent
+  // edges can become more opaque. Only touch the rotated emblem's bounds.
+  const r = (layer.angle * Math.PI) / 180,
+    span = (Math.abs(Math.cos(r)) + Math.abs(Math.sin(r))) / 2
+  const dx = Math.abs(layer.w) * span,
+    dy = Math.abs(layer.h) * span
+  const left = Math.max(0, Math.floor((layer.x - dx) * size) - 1),
+    top = Math.max(0, Math.floor((layer.y - dy) * size) - 1),
+    w = Math.min(size, Math.ceil((layer.x + dx) * size) + 1) - left,
+    h = Math.min(size, Math.ceil((layer.y + dy) * size) + 1) - top
+  if (w <= 0 || h <= 0) return
+  const rect = g.getImageData(left, top, w, h)
+  let a = 3
+  for (let y = top; y < top + h; y++) {
+    let p = y * size + left
+    for (let x = 0; x < w; x++, a += 4) rect.data[a] *= (2 * map[p++]) / 255
+  }
+  g.putImageData(rect, left, top)
+  out.drawImage(g.canvas, left, top, w, h, left, top, w, h)
+}
+function designArt(out, d, relief, depth = 0, thumb = false, paint) {
   const g = ctx(out),
     size = out.width
+  const coverage = paintMap(paint, size)
   const bg = library.get(keyOf(d.bg))
   const tex = imageFor(bg, colours(d.bg, d), [], thumb)
   if (tex && !d.onlySubs) g.drawImage(tex, 0, 0, size, size)
@@ -367,24 +427,42 @@ function designArt(out, d, relief, depth = 0, thumb = false) {
           relief,
           depth + 1,
           thumb,
+          paint,
         )
       : imageFor(a, colours(l, d), [], thumb)
     if (!im) continue
-    if (l.mask?.length) {
-      const mask = imageFor(bg, [], l.mask, thumb)
-      if (!mask) continue
-      const t = temp(size, 'mask'),
+    if (l.mask?.length || (coverage && !l.sub)) {
+      const t = temp(size, coverage ? 'paint' : 'mask', !!coverage),
         m = ctx(t)
       layer(m, l, a, im, size, relief)
-      m.globalCompositeOperation = 'destination-in'
-      m.drawImage(mask, 0, 0, size, size)
-      m.globalCompositeOperation = 'source-over'
-      g.drawImage(t, 0, 0)
+      if (l.mask?.length) {
+        const mask = imageFor(bg, [], l.mask, thumb)
+        if (!mask) continue
+        m.globalCompositeOperation = 'destination-in'
+        m.drawImage(mask, 0, 0, size, size)
+        m.globalCompositeOperation = 'source-over'
+      }
+      if (coverage && !l.sub) drawPainted(g, m, l, coverage, size)
+      else g.drawImage(t, 0, 0)
     } else layer(g, l, a, im, size, relief)
   }
   return out
 }
-export function hit(d, x, y) {
+export function hit(d, x, y, view = {}) {
+  if (x < 0 || y < 0 || x >= 1 || y >= 1) return
+  let coverage = 1
+  if (!view.flat) {
+    const frame = imageFor(library.get(view.shape), [])
+    if (
+      frame
+        ? ctx(frame).getImageData(x * frame.width, y * frame.height, 1, 1).data[3] < 16
+        : !ctx(temp(1, 'hit')).isPointInPath(shield(view.shape), x * 1000, y * 1000)
+    )
+      return
+    const cloth = view.game && imageFor(library.get(clothKey), [], ['paint'])
+    if (cloth)
+      coverage = (2 * ctx(cloth).getImageData(x * cloth.width, y * cloth.height, 1, 1).data[1]) / 255
+  }
   for (const l of [...d.layers].reverse()) {
     if (l.hidden || l.locked) continue
     const X = (x - l.x) / Math.abs(l.w),
@@ -398,7 +476,9 @@ export function hit(d, x, y) {
     if (u < x1 || v < y1 || u >= x2 || v >= y2) continue
     const img = imageFor(a, colours(l, d))
     const mask = l.mask?.length && imageFor(library.get(keyOf(d.bg)), [], l.mask)
-    if (mask && !ctx(mask).getImageData(x * mask.width, y * mask.height, 1, 1).data[3]) continue
+    const opacity = mask
+      ? ctx(mask).getImageData(x * mask.width, y * mask.height, 1, 1).data[3] / 255
+      : 1
     if (
       img &&
       ctx(img).getImageData(
@@ -406,19 +486,15 @@ export function hit(d, x, y) {
         ((v - y1) / (y2 - y1)) * img.height,
         1,
         1,
-      ).data[3] > 16
+      ).data[3] *
+        opacity *
+        coverage >
+        16
     )
       return l
   }
 }
-const paths = {
-  Heater: 'M 78 57 Q 500 39 922 57 L 922 348 C 922 661 768 835 500 962 C 232 835 78 661 78 348 Z',
-  French: 'M78 55H922V695 Q922 880 660 880 Q530 880 500 965 Q470 880 340 880 Q78 880 78 695Z',
-  Iberian: 'M78 55H922V536 A422 422 0 0 1 78 536Z',
-  Round: 'M500 48A452 452 0 1 1 499.9 48Z',
-  Kite: 'M500 36C920 36 960 230 889 460Q805 735 500 972Q195 735 111 460C40 230 80 36 500 36Z',
-}
-export const shapes = Object.keys(paths)
+
 const shield = (shape) => new Path2D(paths[shape] || paths.Heater)
 function brass(g, x = 0, y = 0, r = 920, b = 680) {
   const grad = g.createLinearGradient(x, y, r, b)
@@ -561,12 +637,15 @@ function overlayLayer(size, shape, p, part) {
 export function render(
   out,
   d,
-  { flat = false, shape = 'Heater', plain = false, thumb = false, moving = false } = {},
+  { flat = false, shape = 'Heater', plain = false, thumb = false, moving = false, game = false } = {},
 ) {
   const g = ctx(out),
     size = out.width
   g.clearRect(0, 0, size, size)
-  const art = designArt(temp(size, 'main'), d, !flat && !plain && !thumb && !moving, 0, thumb)
+  const styled = !flat && !plain && !game
+  const cloth = !flat && !plain && library.get(clothKey)
+  const paint = game && cloth && imageFor(cloth, [], ['paint'], thumb)
+  const art = designArt(temp(size, 'main'), d, styled && !thumb && !moving, 0, thumb, paint)
   if (flat) {
     g.drawImage(art, 0, 0)
     return out
@@ -578,21 +657,32 @@ export function render(
   g.scale(size / 1000, size / 1000)
   if (!custom) g.clip(p)
   g.drawImage(art, 0, 0, 1000, 1000)
-  if (!plain) {
+  if (styled) {
     if (custom) lighting(g, p, false)
     else g.drawImage(overlayLayer(size, shape, p, 'light'), 0, 0, 1000, 1000)
-    const cloth = library.get('cloth:coa_mask_texture')
     const original = cloth && imageFor(cloth, [], [], thumb)
     g.globalCompositeOperation = 'overlay'
     g.globalAlpha = original ? 0.23 : 0.55
     g.drawImage(original || surface(), 0, 0, 1000, 1000)
+  } else if (paint) {
+    // GetOverlay branches on cloth blue, which is the source in canvas
+    // hard-light. It's affine in the ink, so shade the stack only once.
+    g.globalCompositeOperation = 'hard-light'
+    g.globalAlpha = 0.2
+    g.drawImage(imageFor(cloth, [], [], thumb), 0, 0, 1000, 1000)
+    // A design consisting solely of sections can leave empty field space.
+    if (d.onlySubs) {
+      g.globalAlpha = 1
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(art, 0, 0, 1000, 1000)
+    }
   }
   g.restore()
   if (custom) {
     g.globalCompositeOperation = 'destination-in'
     g.drawImage(custom, 0, 0, size, size)
     g.globalCompositeOperation = 'source-over'
-  } else if (!plain) {
+  } else if (styled) {
     g.drawImage(overlayLayer(size, shape, p, 'frame'), 0, 0)
   }
   return out
