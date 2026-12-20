@@ -1,3 +1,4 @@
+import { countedPlans, fitsIntent, visible } from './intent.mjs'
 import { bounds, clamp, clone, keyOf, ref, symbol, uid } from './model.mjs'
 import { resolve, serialize, validate } from './script.mjs'
 import { contrast, legible, liveries, mix, unique } from './livery.mjs'
@@ -129,7 +130,16 @@ function plans(ctx, palette, offer) {
       if (locked.length) lockClearance(l, occupied, db)
       const box = bounds(l, db.catalog)
       occupied.push(box)
-      roles.push({ index, box, id: l.id, background, colour, anchor })
+      roles.push({
+        index,
+        box,
+        id: l.id,
+        background,
+        colour,
+        flip: !!flip,
+        secondHalf: mask === 2,
+        outline: anchor && colour === field,
+      })
       layers.push(l)
       return l
     }
@@ -143,7 +153,11 @@ function plans(ctx, palette, offer) {
     }
     const row = (y, s, opts = {}) => {
       if (!multi) return
-      if (extra || ((mark !== 'star' || few) && !q.triple) || single) {
+      if (
+        extra ||
+        ((mark !== 'star' || few) && !q.triple) ||
+        (single && q.intents?.[mark]?.count !== 3)
+      ) {
         if (extra) pair(y, 0.166, s, opts)
         else sub(0.5, y, s, opts)
       } else {
@@ -159,10 +173,17 @@ function plans(ctx, palette, offer) {
     )
       return
     if (layers.some((l) => l.kind === 'colored' && !l.colors.length)) return
-    const doc = { id: uid(), name: main.name + ' · ' + name, bg, layers: [...layers, ...clone(locked)] }
+    if (!fitsIntent(q, roles, ctx.fixed)) return
+    const doc = {
+      id: uid(),
+      name: q.house ? 'House ' + q.house : main.name + ' · ' + name,
+      bg,
+      layers: [...layers, ...clone(locked)],
+    }
     offer({ doc, key, name, family, reason, weight, roles, palette })
   }
 
+  countedPlans(q, plan, wide, space)
   // A clear uninterrupted silhouette, with a maximum of one supporting motif per side.
   plan(
     'standard',
@@ -366,10 +387,11 @@ function plans(ctx, palette, offer) {
       q.lineage === 'tide' ? 12 : 6,
       ({ shape, bar, lead, row }) => {
         const edge = find('ce_per_fess_indented')
-        bar(0.865, 0.27, stripe)
-        shape(edge, 0.5, 0.706, 1, 0.212, field, stripe)
+        const foam = q.lineage === 'tide' && q.reading ? mix(field, '#50C7D0', 0.51) : stripe
+        bar(0.865, 0.27, foam)
+        shape(edge, 0.5, 0.706, 1, 0.212, field, foam)
         bar(0.918, 0.164, field)
-        shape(edge, 0.5, 0.817, 1, 0.192, stripe, field)
+        shape(edge, 0.5, 0.817, 1, 0.192, foam, field)
         if (multi) row(0.173, 0.161)
         lead(0.5, multi ? 0.452 : 0.359, (multi ? (wide ? 0.607 : 0.371) : wide ? 0.69 : 0.505) * space)
       },
@@ -462,8 +484,9 @@ function plans(ctx, palette, offer) {
         : 'A narrow band of contrasting cloth marks the upper edge of the shield.',
       multi ? 9 : 5,
       ({ bar, lead, row, jewel }) => {
-        const belt = multi ? accent : stripe
-        const opposite = legible([field, ink, ...pool], [belt])
+        const wanted = q.accents[mark]
+        const belt = wanted ? legible([ink, accent, ...pool], [wanted, field]) : multi ? accent : stripe
+        const opposite = legible([wanted, field, ink, ...pool].filter(Boolean), [belt])
         bar(0.152, 0.304, belt)
         bar(0.324, 0.015, belt)
         if (multi) row(0.181, 0.187, { colour: opposite, detail: opposite, background: belt })
@@ -667,6 +690,7 @@ export function selectArms(pool, limit = 4, exclude = []) {
     used = new Set(),
     families = new Set(),
     grounds = new Set()
+  const stories = new Set()
   const available = pool.filter((item) => !exclude.includes(item.code))
   while (selected.length < limit) {
     let best,
@@ -679,6 +703,7 @@ export function selectArms(pool, limit = 4, exclude = []) {
           : 0
       const value =
         item.score -
+        (item.reading && stories.has(item.reading.label) ? 12 : 0) -
         (families.has(item.family) ? 5 : 0) -
         (grounds.has(item.focus.field) ? 5.6 : 0) -
         similarity * 5
@@ -688,6 +713,7 @@ export function selectArms(pool, limit = 4, exclude = []) {
       }
     }
     if (!best) break
+    if (best.reading) stories.add(best.reading.label)
     used.add(best.key)
     families.add(best.family)
     grounds.add(best.focus.field)
@@ -760,7 +786,7 @@ function scorePlan(plan, ctx, scheme) {
   }
   return score
 }
-export function generate(request, db, { failed = new Set(), limit = 4 } = {}) {
+function generateOne(request, db, { failed = new Set(), limit = 4 } = {}) {
   const { parent, assets, locked: ids } = request
   const locked = parent.layers.filter((l) => ids.includes(l.id)).map((l) => clone(l))
   const refs = assets.map((id) => db.catalog.get(id))
@@ -772,7 +798,7 @@ export function generate(request, db, { failed = new Set(), limit = 4 } = {}) {
     symbolism: request.symbolism,
   }
   if (
-    !assets.length ||
+    (!assets.length && !request.geometry) ||
     assets.length > 3 ||
     refs.some(
       (a, i) =>
@@ -802,9 +828,82 @@ export function generate(request, db, { failed = new Set(), limit = 4 } = {}) {
     )
     return result
   }
-  const already = refs.map((a) => locked.some((l) => !l.hidden && !l.icon && keyOf(l) === a.id))
+  if (!assets.length && request.geometry) {
+    const { key, label, ground, ink, partition } = request.geometry
+    const field = request.lockBackground ? resolve(parent.bg.colors[0], db.colors) : ground
+    const second = ink || legible(['#F0C75E', '#10243F', '#F6E8D6'], [field])
+    const pattern = key.endsWith('_split_01')
+    const a = pattern ? find('pattern_' + key, 'pattern') : find('ce_' + key)
+    if (!a || (partition && request.lockBackground)) {
+      result.warnings.push(
+        !a
+          ? 'This division or band is missing from the active library.'
+          : 'Release the background lock to divide the field.',
+      )
+      return result
+    }
+    const bg = pattern
+      ? { ...ref(a), colors: [field, second] }
+      : request.lockBackground
+        ? clone(parent.bg)
+        : { ...ref(solid), colors: [field] }
+    const l = pattern
+      ? null
+      : symbol({ ...a, slots: partition ? 2 : 1 }, 0.5, 0.5, 1, partition ? [field, second] : [second])
+    if (label === 'Pale') l.w = 0.245
+    if (label === 'Chief') {
+      l.y = 0.148
+      l.h = 0.296
+    }
+    if (label === 'Fess') l.h = 0.26
+    const doc = {
+      id: uid(),
+      name: request.house ? 'House ' + request.house : label,
+      bg,
+      layers: l ? [l, ...locked] : locked,
+    }
+    const errors = validate(doc, db.catalog, db.colors, failed, db.local).errors
+    if (errors.length) {
+      result.warnings.push(...errors)
+      return result
+    }
+    const item = {
+      key,
+      design: doc,
+      title: label,
+      details: label,
+      score: 10,
+      family: 'geometry',
+      reason: partition
+        ? 'The division alone carries the two house colours.'
+        : 'One bold band gives the house a sign that can be read from afar.',
+      roles: [],
+      code: serialize(doc),
+      focus: { layout: key, field, ink: second, accent: second },
+    }
+    result.pool = [item]
+    result.candidates = [item]
+    return result
+  }
+  // Include matching locked figures when checking counts, facing and order.
+  // Two grouped masks in the same position represent one counterchanged figure.
+  const fixed = refs.map((a) => {
+    const positions = new Set()
+    const group = []
+    for (const l of locked) {
+      if (l.hidden || l.icon || keyOf(l) !== a.id) continue
+      if (l.group && l.mask?.length) {
+        const key = [l.group, l.x, l.y, l.w, l.h, l.angle].join('/')
+        if (positions.has(key)) continue
+        positions.add(key)
+      }
+      group.push({ box: bounds(l, db.catalog), flip: l.w < 0 })
+    }
+    return group
+  })
+  const already = fixed.map((group) => group.length > 0)
   const lockedBounds = locked.filter((l) => !l.hidden).map((l) => bounds(l, db.catalog))
-  const ctx = { request, refs, db, locked, lockedBounds, already, find, solid }
+  const ctx = { request, refs, db, locked, lockedBounds, already, fixed, find, solid }
   const lockedFields = request.lockBackground
     ? parent.bg.colors.map((c) => resolve(c, db.colors)).filter(Boolean)
     : []
@@ -829,14 +928,20 @@ export function generate(request, db, { failed = new Set(), limit = 4 } = {}) {
           tone &&
           asset.kind === 'colored' &&
           instances.length &&
-          !instances.some((r) => r.colour === tone)
+          instances.some((r) => !r.outline && r.colour !== tone)
         )
       })
+
       result.pool.push({
         design: doc,
         adjusted,
         title: name,
-        details: refs.map((a) => a.name).join(' · '),
+        details: refs
+          .map((a, i) => {
+            const n = fixed[i].length || visible(roles, i).length
+            return n > 1 ? n + ' × ' + a.name : a.name
+          })
+          .join(' · '),
         reason,
         score,
         layout: name,
@@ -851,8 +956,66 @@ export function generate(request, db, { failed = new Set(), limit = 4 } = {}) {
   result.pool = result.pool.filter(
     (c) => !validate(c.design, db.catalog, db.colors, failed, db.local).errors.length,
   )
+  // A contrast repair is useful only if the requested ink cannot be read.
+  const exact = result.pool.filter((c) => !c.adjusted)
+  if (
+    request.exactColours ||
+    (exact.length && Object.values(request.intents || {}).some((m) => m.count))
+  )
+    result.pool = exact
   result.candidates = selectArms(result.pool, limit)
   if (!result.candidates.length)
-    result.warnings.push('No valid variations. Check locked layers or add another motif.')
+    result.warnings.push(
+      'No arrangement fits all these details. Check locked layers, numbers or placement.',
+    )
+  return result
+}
+
+export function generate(request, db, opts = {}) {
+  const result = generateOne(request, db, opts)
+  if (!request.reading) return result
+  const combined = [],
+    seen = new Set()
+  const readings = [request.reading, ...request.alternatives]
+  for (const reading of readings) {
+    const req =
+      reading === request.reading
+        ? request
+        : {
+            ...request,
+            motifs: reading.motifs,
+            assets: reading.assets,
+            lineage: reading.region || request.lineage,
+            arrangement: reading.arrangement,
+            reading,
+            alternatives: [],
+          }
+    const { pool } = req === request ? result : generateOne(req, db, opts)
+    // Only proof the best few colourways for each interpretation.
+    const short = selectArms(pool, readings.length > 1 ? 5 : 14)
+    const keys = new Set(short.map((c) => c.key))
+    for (const item of pool.filter((c) => keys.has(c.key))) {
+      if (seen.has(item.code)) continue
+      seen.add(item.code)
+      const literal = item.key === reading.arrangement
+      const special = literal && reading.label !== 'House name' && reading.label !== 'Ancestral seat'
+      const preferred =
+        literal || (!pool.some((c) => c.key === reading.arrangement) && item.key === short[0]?.key)
+      combined.push({
+        ...item,
+        reading,
+        brief: req,
+        key: reading.label + '/' + item.key,
+        score: item.score + (preferred ? reading.priority : 0),
+        title: preferred ? reading.label : item.title,
+        reason:
+          special || (preferred && ['House name', 'Ancestral seat'].includes(reading.label))
+            ? reading.reason
+            : item.reason,
+      })
+    }
+  }
+  result.pool = combined
+  result.candidates = selectArms(combined, opts.limit ?? 4)
   return result
 }

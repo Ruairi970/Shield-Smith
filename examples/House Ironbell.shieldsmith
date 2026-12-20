@@ -1,0 +1,49 @@
+{
+  "app": "ShieldSmith",
+  "version": 1,
+  "design": {
+    "id": "c34f51b0-f501-4ef8-94dc-6c14e46ae299",
+    "name": "House Ironbell",
+    "bg": {
+      "kind": "pattern",
+      "file": "pattern__solid_designer.dds",
+      "source": "Base game",
+      "colors": [
+        "#D1CAB3"
+      ]
+    },
+    "layers": [
+      {
+        "kind": "colored",
+        "file": "ce_crescent.dds",
+        "source": "Base game",
+        "id": "aae5c7be-c27c-44a9-9c7a-530294a5591d",
+        "x": 0.5,
+        "y": 0.544,
+        "w": 1.054817275747508,
+        "h": 1.054817275747508,
+        "angle": 0,
+        "colors": [
+          "#A32839"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_bell.dds",
+        "source": "Base game",
+        "id": "8040826d-935d-417b-9956-4050b55b8d48",
+        "x": 0.5,
+        "y": 0.3204473684210526,
+        "w": 0.3929008567931457,
+        "h": 0.3929008567931457,
+        "angle": 0,
+        "colors": [
+          "#332E3B"
+        ],
+        "mask": []
+      }
+    ]
+  },
+  "view": {}
+}

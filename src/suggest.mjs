@@ -1,3 +1,5 @@
+import { houseName, legends } from './legend.mjs'
+import { recordIntent, choosePose, relation, readGeometry } from './intent.mjs'
 import { brief } from './create.mjs'
 import { keyOf } from './model.mjs'
 import { resolve } from './script.mjs'
@@ -170,7 +172,7 @@ const known =
     ' ',
   )
 const ignore = new Set(
-  'the an a our my by our in under no more big primary chief new on or of from fire with for one house field background left right plain small dark ancient northern royal first second head top double single rampant guardant simple family do use and black red gold green blue male old pattern border circle shield magic'.split(
+  'standing walking rearing statant displayed the an a our my by our in under no more big primary chief new on or of from fire with for one house field background left right plain small dark ancient northern royal first second head top double single rampant guardant simple family do use and black red gold green blue male old pattern border circle shield magic'.split(
     ' ',
   ),
 )
@@ -250,9 +252,20 @@ export function interpret(
   text,
   parent,
   db,
-  { tags = {}, failed = new Set(), lockBackground = false, previous, style, shape } = {},
+  {
+    tags = {},
+    failed = new Set(),
+    lockBackground = false,
+    previous,
+    style,
+    shape,
+    exactColours = false,
+  } = {},
 ) {
-  const description = text.trim().toLowerCase().slice(0, 2400)
+  const description = text.trim().toLowerCase().slice(0, 2400).replaceAll('-', ' ')
+  const house = houseName(text) || previous?.house
+  const intents = structuredClone(previous?.intents || {})
+  const mentions = []
   const look = /\b(ornate|intricate|elaborate|richly|decorated|opulent)\b/.test(description)
     ? 'ornate'
     : /\b(minimal\w*|plain|unadorned)\b/.test(description)
@@ -336,10 +349,24 @@ export function interpret(
     explicit.push(key)
     const before = description.slice(0, m.index),
       after = description.slice(m.index + raw.length)
+    mentions.push([key, m.index])
+    recordIntent(intents, key, before, after)
     const c = [...before.matchAll(colorPattern)].at(-1)
     const afterColor = after.match(/^\s+(?:in|to|is)\s+([a-z]+(?: [a-z]+)?)/)?.[1]
-    if (c && c.index + c[0].length === m.index - 1) accents[key] = paint[c[0]]
-    if (afterColor) accents[key] = paint[afterColor] || paint[afterColor.split(' ')[0]]
+    if (
+      c &&
+      /^(?:\s+(?:walking|rearing|standing|rampant|passant|guardant))*\s+$/.test(
+        before.slice(c.index + c[0].length),
+      )
+    )
+      accents[key] = paint[c[0]]
+    const inheritedTint = after.match(
+      /^\s+(?:but )?(?:changed?|changing|make) (?:its |the )?colou?r (?:to )?([a-z]+(?: [a-z]+)?)/,
+    )?.[1]
+    const tint =
+      (inheritedTint && (paint[inheritedTint] || paint[inheritedTint.split(' ')[0]])) ||
+      (afterColor && (paint[afterColor] || paint[afterColor.split(' ')[0]]))
+    if (tint) accents[key] = tint
     if (
       prominent.test(before.split(/\s+/).slice(-3).join(' ')) ||
       /^\s+(?:more )?(?:prominent|larger|bigger)\b/.test(after)
@@ -349,10 +376,27 @@ export function interpret(
   const available = (key) =>
     (index.get(key) || []).filter((a) => ![...exclude].some((x) => index.get(x)?.includes(a)))
   const missing = uniq(explicit.filter((k) => !exclude.has(k) && !available(k).length))
+  const layout = relation(description, mentions, previous?.relation)
+  if (layout.facing && explicit[0]) intents[explicit[0]].count ??= 2
+  let geometry
+  if (!explicit.length && (!previous || previous.geometry)) {
+    const oldShape = previous?.geometry
+    geometry = readGeometry(description, requested, field, negative, oldShape)
+    if (oldShape && !geometry)
+      geometry = {
+        ...oldShape,
+        ground: field || oldShape.ground,
+        ink: requested.find((c) => c !== field) || oldShape.ink,
+      }
+  }
+  const readings =
+    !explicit.length && !previous && !geometry ? legends(description, house, available) : []
+  const reading = readings[0]
   const inferred = cues.flatMap((t) => t[2])
   const old = previous?.motifs || []
   let motifs = uniq([...old, ...explicit]).filter((k) => !exclude.has(k) && available(k).length)
-  if (!motifs.length && !explicit.length && !previous)
+  if (reading) motifs = reading.motifs.slice()
+  else if (!motifs.length && !explicit.length && !previous && !geometry)
     motifs = uniq(inferred)
       .filter((k) => !exclude.has(k) && available(k).length)
       .slice(0, 2)
@@ -381,7 +425,7 @@ export function interpret(
     )
   )
     warning.push('A locked symbol conflicts with an exclusion. Unlock it to remove it.')
-  if (previous && !motifs.length) warning.push('Keep at least one motif or add a new one.')
+  if (previous && !geometry && !motifs.length) warning.push('Keep at least one motif or add a new one.')
   if (
     previous &&
     !matched.size &&
@@ -400,8 +444,10 @@ export function interpret(
     warning.push('No active match for ' + missing.join(', ') + '. Try a library tag or enable its mod.')
   if (motifs.length > 3) warning.push('Using the first three matches for readability.')
   motifs = motifs.slice(0, 3)
-  const assets = motifs.map((k) => {
+  const chooseAsset = (k) => {
     const list = available(k)
+    const posed = choosePose(k, list, intents[k]?.pose, warning)
+    if (posed) return posed.id
     const prior = previous?.assets[old.indexOf(k)]
     const swap = description.includes('different ' + k) || description.includes('another ' + k)
     if (prior && !swap && list.some((a) => a.id === prior)) return prior
@@ -410,7 +456,8 @@ export function interpret(
       (a) => a.id !== prior && words(a.name).map(canonical).includes(k) && words(a.name).length === 1,
     )
     return (prefer || list.find((a) => a.id !== prior) || list[0]).id
-  })
+  }
+  const assets = motifs.map(chooseAsset)
   const palette = theme?.[3] || ['#193969', '#F1BE57', '#F0E8DB']
   const related = /\b(parent|ancestr\w*|inherited|resemble)\b/.test(description)
   const inherited = related ? parent.bg.colors.map((c) => resolve(c, db.colors)).filter(Boolean) : []
@@ -429,15 +476,24 @@ export function interpret(
   ]).filter((c) => c && !prohibited.has(c))
   const req = brief(parent, {
     description,
+    house,
+    intents,
+    relation: layout,
+    geometry,
+    reading,
+    exactColours,
+    alternatives: readings
+      .slice(1)
+      .map((option) => ({ ...option, assets: option.motifs.map(chooseAsset) })),
     motifs,
     assets,
     preferred,
     style: look,
-    lineage: lineage(description, previous?.lineage),
-    arrangement,
+    lineage: reading?.region || lineage(description, previous?.lineage),
+    arrangement: reading?.arrangement || arrangement,
     round: shape === 'Round',
-    single: /\b(single|alone|one|only)\b/.test(description),
-    triple: /\b(three|trio)\b/.test(description),
+    single: intents[motifs[0]]?.count === 1 || /\b(alone|only)\b/.test(description),
+    triple: intents[motifs[0]]?.count === 3,
     avoid: [...exclude],
     accents,
     prohibited: [...prohibited],
@@ -447,7 +503,9 @@ export function interpret(
     warning,
     story: theme?.[0] || previous?.story,
     emphasis: emphasis || previous?.emphasis,
-    minimal: look === 'minimal' || (look !== 'ornate' && easy.test(description)),
+    minimal:
+      look === 'minimal' ||
+      (look !== 'ornate' && /\b(only|alone|simple|minimal\w*|restrained|clean)\b/.test(description)),
     dark: /\b(darker|darken|grim)\b/.test(description),
     alternate: /\b(change|different|new)\b.*\b(field|background)\b/.test(description),
     focus: previous?.focus,

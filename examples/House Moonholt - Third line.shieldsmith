@@ -1,0 +1,96 @@
+{
+  "app": "ShieldSmith",
+  "version": 1,
+  "design": {
+    "id": "cb2ca445-1915-4da7-8cf8-b86446dad8fc",
+    "name": "House Moonholt · Third line",
+    "bg": {
+      "kind": "pattern",
+      "file": "pattern__solid_designer.dds",
+      "source": "Base game",
+      "colors": [
+        "#236077"
+      ]
+    },
+    "layers": [
+      {
+        "kind": "colored",
+        "file": "ce_circle_mask.dds",
+        "source": "Base game",
+        "id": "c6d9d9b2-77f9-4490-8a80-451e0bf0771c",
+        "x": 0.5,
+        "y": 0.391,
+        "w": 0.5348360655737705,
+        "h": 0.5348360655737705,
+        "angle": 0,
+        "colors": [
+          "#F4E8CA"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_wolf_passant.dds",
+        "source": "Base game",
+        "id": "367bf811-ee4d-4ff3-998c-dda7fa460fcf",
+        "x": 0.5,
+        "y": 0.45,
+        "w": 0.7430703624733476,
+        "h": 0.7430703624733476,
+        "angle": 0,
+        "colors": [
+          "#191824",
+          "#191824",
+          "#191824"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "1e1e24d7-dd02-40e4-b474-5d00833165c4",
+        "x": 0.345,
+        "y": 0.716,
+        "w": 0.17897727272727273,
+        "h": 0.17897727272727273,
+        "angle": 0,
+        "colors": [
+          "#F4E8CA"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "0f1da3d9-058c-4648-b053-a146b082e542",
+        "x": 0.5,
+        "y": 0.766,
+        "w": 0.17897727272727273,
+        "h": 0.17897727272727273,
+        "angle": 0,
+        "colors": [
+          "#F4E8CA"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_star_06.dds",
+        "source": "Base game",
+        "id": "71f8a074-b9c6-4e94-a81a-bdb1f06be614",
+        "x": 0.655,
+        "y": 0.716,
+        "w": 0.17897727272727273,
+        "h": 0.17897727272727273,
+        "angle": 0,
+        "colors": [
+          "#F4E8CA"
+        ],
+        "mask": []
+      }
+    ]
+  },
+  "view": {}
+}

@@ -1343,19 +1343,16 @@ kbd {
   width: 100%;
   max-width: min(28vh, 240px);
 }
-.branchesDialog {
-  width: 590px;
-}
 .branches {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   gap: 10px;
 }
 .branches button {
   flex-direction: column;
   background: #181b21;
   border: 1px solid var(--stroke);
-  padding: 10px;
   font-size: 12px;
 }
 .branches canvas {
@@ -2027,5 +2024,92 @@ kbd {
   .browseDesigns button {
     font-size: 11px;
     gap: 4px;
+  }
+}
+
+.branchesDialog {
+  width: min(906px, 96vw);
+}
+.branchBody {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  gap: 20px;
+}
+.ancestor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-right: 18px;
+  border-right: 1px solid var(--stroke);
+  min-width: 0;
+}
+.ancestor canvas {
+  width: 100%;
+}
+.ancestor b {
+  color: var(--gold);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.ancestor h3:nth-of-type(2) {
+  margin-top: 10px;
+}
+.branches button {
+  min-width: 0;
+  white-space: normal;
+  align-items: stretch;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 10px 12px;
+}
+.branches button:hover {
+  background: #302c26;
+  border-color: var(--gold);
+}
+.branches b {
+  font-size: 14px;
+}
+.branches small,
+.ancestor small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.branches .choiceArt > canvas {
+  max-width: min(157px, 19vh);
+}
+.branches .choiceArt span canvas {
+  width: 28px;
+}
+@media (max-width: 780px) {
+  .branchBody {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ancestor {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    align-items: center;
+    gap: 5px 16px;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--stroke);
+  }
+  .ancestor canvas {
+    grid-column: 1;
+    grid-row: 1/4;
+  }
+  .ancestor b,
+  .ancestor .dropdown,
+  .ancestor small {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .ancestor h3 {
+    display: none;
+  }
+  .branches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

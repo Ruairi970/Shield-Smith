@@ -1,0 +1,96 @@
+{
+  "app": "ShieldSmith",
+  "version": 1,
+  "design": {
+    "id": "6b6cc168-066e-4780-868d-7567f5cec674",
+    "name": "House Bellwater",
+    "bg": {
+      "kind": "pattern",
+      "file": "pattern__solid_designer.dds",
+      "source": "Base game",
+      "colors": [
+        "#102E42"
+      ]
+    },
+    "layers": [
+      {
+        "kind": "colored",
+        "file": "ce_block_02.dds",
+        "source": "Base game",
+        "id": "1e671c2d-ae79-4770-9fb2-f84238a02ac0",
+        "x": 0.5,
+        "y": 0.865,
+        "w": 1,
+        "h": 0.27,
+        "angle": 0,
+        "colors": [
+          "#317C8A"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_per_fess_indented.dds",
+        "source": "Base game",
+        "id": "8dee0d3b-deea-4494-8d66-d9d27f5ef304",
+        "x": 0.5,
+        "y": 0.706,
+        "w": 1,
+        "h": 0.212,
+        "angle": 0,
+        "colors": [
+          "#102E42",
+          "#317C8A"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_block_02.dds",
+        "source": "Base game",
+        "id": "fe116b03-204c-4a09-bf3b-7c991873b839",
+        "x": 0.5,
+        "y": 0.918,
+        "w": 1,
+        "h": 0.164,
+        "angle": 0,
+        "colors": [
+          "#102E42"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_per_fess_indented.dds",
+        "source": "Base game",
+        "id": "ff0a9e5b-8805-4e3a-b7bb-375f4b9a584b",
+        "x": 0.5,
+        "y": 0.817,
+        "w": 1,
+        "h": 0.192,
+        "angle": 0,
+        "colors": [
+          "#317C8A",
+          "#102E42"
+        ],
+        "mask": []
+      },
+      {
+        "kind": "colored",
+        "file": "ce_bell.dds",
+        "source": "Base game",
+        "id": "bb116272-3915-44eb-8f0c-ba7d8b167dba",
+        "x": 0.5,
+        "y": 0.3722894736842105,
+        "w": 0.6181150550795594,
+        "h": 0.6181150550795594,
+        "angle": 0,
+        "colors": [
+          "#EAE3C2"
+        ],
+        "mask": []
+      }
+    ]
+  },
+  "view": {}
+}

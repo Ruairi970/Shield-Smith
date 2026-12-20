@@ -1,6 +1,20 @@
 # House description assistant
 
-## Available in Preview 3
+## A house, a story and a branch
+
+Give ShieldSmith a short description such as “House Bellwater, keepers of the river crossing”. With the starter library, the name suggests a bell, the duty suggests a boat guided by stars and the region suggests a band of water. A house name can also suggest two figures. The suggestions depend on available assets and on the words the local rules recognise.
+
+![Four interpretations of the same river house](Bellwater.png)
+
+Choose the reading you like before refining it. Naming specific figures takes priority over inferred imagery. The assistant recognises numbers from one through six, facing pairs, simple rows and columns, above and below, and several heraldic poses. For example, “three red bells in a row on white” keeps the bells level. If a pose is missing, check the substitution message. Some combinations of instructions have no supported arrangement. The assistant can also draw a single band or division without a central symbol.
+
+**Keep named colours** protects assigned inks such as the red in “a red dragon on black”. A muted design can be deliberate. The small preview and contrast advice remain available. Traditional favours certain compositions. This release adds no historical colour restrictions.
+
+For a branch, open the parent first and choose **Cadet branch**. Choose a mark or try one of the three recolourings. On a busy field the marks may sit in a separate band at the top. A very small mark or a figure that loses contrast can trigger a caution. Family terms in the description can also show a shortcut to branch the current design. ShieldSmith does not read or reconstruct a dynasty tree.
+
+![Moonholt and six editable descendants](Cadet-branches.png)
+
+## Available in Preview 4
 
 **Describe your house** takes one English description. It works offline and uses the active library. A useful starting point is “My ancestors sailed the northern seas. A silver ship under a gold star on a navy field. No swords.”
 
@@ -18,7 +32,8 @@ The assistant uses deterministic English rules. It recognises common symbols, na
 2. Retrieval tokenises active catalogue names, filenames and personal labels. The plan stores catalogue identifiers. A recognised missing motif produces feedback. The generator checks each identifier again and skips failed images.
 3. The planner tries combinations of up to three motif types with story-based palettes. It fits each figure to its visible bounds, works around locked elements and scores contrast, overlap, style and story cues. It skips compositions that require unavailable assets. The normal validator checks each document and its script.
 4. For each candidate the editor draws a 40 × 40 shield, a square version and the field alone. Differences in brightness reveal the silhouettes and how much the shield shape cuts away. Faint and clipped figures lose priority. The editor favours different silhouettes, composition families and field colours within each set. Full-size textures are checked before the user accepts a design.
-5. The provider interface separates interpretation and generation. The current provider is localDesigner in src/suggest.mjs. The existing cadet generator remains independent.
+5. Very similar designs can trigger a warning naming a recent project. This compares unframed 40-pixel renders from up to eight recent local projects that share a figure. It skips unavailable assets, combined shields, imported images and projects with more than 32 layers. It makes no claim of uniqueness across the game.
+6. The provider interface separates interpretation and generation. The current provider is localDesigner in src/suggest.mjs. The existing cadet generator remains independent.
 
 ## Next development
 

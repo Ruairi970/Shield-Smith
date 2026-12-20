@@ -1,18 +1,5 @@
-import {
-  clone,
-  uid,
-  duplicate,
-  gold,
-  cream,
-  blue,
-  red,
-  symbol,
-  ref,
-  keyOf,
-  palettes,
-  match,
-} from './model.mjs'
-import { validate } from './script.mjs'
+import { clone, uid, duplicate } from './model.mjs'
+export { deterministic } from './cadency.mjs'
 export const arrangements = [
   'Side by side',
   'Triangle',
@@ -141,63 +128,3 @@ export const brief = (parent, options = {}) => ({
   locked: parent.layers.filter((l) => l.locked).map((l) => l.id),
   ...options,
 })
-export const deterministic = {
-  generate(request, db) {
-    const { parent, locked, lockBackground } = request,
-      results = []
-    const find = (k, kind = 'colored') => db.catalog.get(kind + ':' + k)
-    const unlocked = (d) => d.layers.filter((l) => !locked.includes(l.id) && !l.sub)
-    const add = (title, fn) => {
-      let d = duplicate(parent, parent.name + ' · ' + title)
-      if (fn(d) === false) return
-      if (!validate(d, db.catalog, db.colors).errors.length) results.push({ title, design: d })
-    }
-    const p = palettes[request.palette] || palettes.Royal
-    if (!lockBackground) {
-      add('Northern silver', (d) => {
-        d.bg.colors = d.bg.colors.map((_, i) => ['#193643', '#46616B', '#212F4B'][i] || cream)
-        unlocked(d).forEach((l) => (l.colors = l.colors.map(() => '#E3EBF0')))
-      })
-      add('New colours', (d) => {
-        d.bg.colors = [p[6] || red, p[5], p[7]]
-        unlocked(d).forEach((l) => (l.colors = l.colors.map((_, i) => p[i + 1])))
-      })
-      const bg = find('pattern_horizontal_split_01', 'pattern')
-      if (bg)
-        add('Divided field', (d) => {
-          d.bg = { ...ref(bg), colors: [red, '#312438'] }
-        })
-    }
-    const eligible = [...db.catalog.values()].filter(
-      (a) => a.kind === 'colored' && !request.avoid.some((s) => match(a, s)),
-    )
-    const accent =
-      request.motifs.map((s) => eligible.find((a) => match(a, s))).find(Boolean) || find('ce_crown')
-    if (accent)
-      add('Crowned', (d) => {
-        for (const l of unlocked(d)) {
-          l.w *= 0.79
-          l.h *= 0.79
-          l.y = 0.53 + (l.y - 0.47) * 0.78
-        }
-        d.layers.push(symbol(accent, 0.5, 0.174, 0.245))
-      })
-    const star = find('ce_star_05')
-    if (star)
-      add('Star border', (d) => {
-        for (const l of unlocked(d)) {
-          l.w *= 0.68
-          l.h *= 0.68
-          l.x = 0.5 + (l.x - 0.5) * 0.67
-          l.y = 0.445 + (l.y - 0.45) * 0.65
-        }
-        d.layers.push(...arrange(symbol(star), 'Border', 16, 100))
-      })
-    if (unlocked(parent).length)
-      add('Mirrored heirs', (d) => {
-        const l = unlocked(d).sort((a, b) => Math.abs(b.w) - Math.abs(a.w))[0]
-        d.layers.splice(d.layers.indexOf(l), 1, ...arrange(l, 'Face inward'))
-      })
-    return results
-  },
-}

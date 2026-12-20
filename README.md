@@ -10,11 +10,23 @@ An offline coat of arms editor for Crusader Kings III. This is an unsigned, unof
 
 1. Download `ShieldSmith-Windows-x64.zip` from [Releases](https://github.com/Ruairi970/Shield-Smith/releases). Extract the whole Windows ZIP to a new folder in your user files. Keep the contents together.
 2. Open `ShieldSmith.exe`. The runtime is included. Windows may identify the publisher as unknown. Only run files from a source you trust.
-3. Start with the displayed arms or use **File → New design**. Three sample projects are in `examples`.
+3. Start with the displayed arms or use **File → New design**. Six sample projects are in `examples`.
 
 **Game content** at the bottom left says **Starter** until a game library is found. Starter images are independent drawings mapped to documented base-game filenames. Their shapes, margins, paint, colours and details can differ in CK3. Choose **Locate Crusader Kings III** and select the main game folder for real artwork. **Linked** means local game files were indexed. It does not certify compatibility.
 
-## House sigils in Preview 3
+## Fantasy heraldry in Preview 4
+
+Try **Describe your house → Bellwater → Suggest designs**. The ferry bell above the water plays on the family name. The ship following stars tells the story of a safe crossing. Select the ship and try “One ship below three stars on navy” to refine that idea.
+
+![Two houses inspired by their stories, two counted designs and four related Moonholt shields with 36-pixel previews](docs/Fantasy-heraldry.png)
+
+* **Give the house a history.** Try “House Ironbell. Our words are ‘We wake the sleeping’.” Select **The summons** for a bell calling over a crescent moon.
+* **Name the details that matter.** Try “Two silver wolves facing each other on blue”, “One wolf under three stars” or simply “A gold chevron on blue”. A precise request can yield just one design. **Keep named colours** preserves explicitly assigned inks, including deliberate low contrast.
+* **Distinguish a branch.** Open House Moonholt, choose **Cadet branch** and compare the parent with its descendants. Try **Third line** with three stars or change **Branch mark** to Heart. Each mark remains editable.
+
+The [design review](docs/Heraldry-review.md) explains the fantasy and historical sources. The [assistant guide](docs/Roadmap.md) shows the new controls and their limits. The examples folder includes Bellwater, Ironbell and Moonholt’s third line.
+
+## House sigils
 
 Open **Designs → Browse house sigils** to try twelve original houses with the starter library. Search by name or symbol. Each shield opens as editable layers. Change the family's colours, move a symbol or choose **Cadet branch** to make a related house. With CK3 linked, the list depends on which base-game assets are available.
 

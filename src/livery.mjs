@@ -97,6 +97,7 @@ export function liveries(req, lockedFields) {
     const pick = (index, base) => {
       const asked = wanted[index]
       if (asked) {
+        if (req.exactColours) return asked
         const ratio = Math.min(...fields.map((f) => contrast(f, asked)))
         if (ratio >= 2.9) return asked
         // Keep an explicitly requested red-on-black (or similar) hue when

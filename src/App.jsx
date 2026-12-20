@@ -1,3 +1,4 @@
+import { Cadet } from './Cadet.jsx'
 import { Describe } from './Describe.jsx'
 import { ImageImport, IconPack, isPicture } from './Import.jsx'
 import { imageLayers } from './icons.mjs'
@@ -62,7 +63,7 @@ import { readScript, serialize, validate, definitions } from './script.mjs'
 import { History, get, put, recover, save } from './store.mjs'
 import { setAssets, failed, render, prepare, png, inputs, library } from './render.mjs'
 import { merge, record, relative } from './catalog.mjs'
-import { arrangements, replaceArrangement, combine, divisions, deterministic, brief } from './create.mjs'
+import { arrangements, replaceArrangement, combine, divisions } from './create.mjs'
 const desktop = window.desktop
 const readClipboard = () => (desktop ? desktop.paste() : navigator.clipboard.readText())
 const writeClipboard = (s) => (desktop ? desktop.copy(s) : navigator.clipboard.writeText(s))
@@ -890,7 +891,7 @@ function Dialogs() {
       {err && <p className="error">{err}</p>}
     </Modal>
   )
-  if (popup === 'describe') return <Describe close={close} />
+  if (popup === 'describe') return <Describe close={close} projects={projects} />
   if (popup.type === 'image') return <ImageImport close={close} file={popup.file} />
   if (popup.type === 'asset') return <AssetInfo item={popup.item} close={close} />
   if (popup === 'import')
@@ -1275,28 +1276,7 @@ function Dialogs() {
       </>,
     )
   }
-  if (popup === 'cadet') {
-    const results = deterministic.generate(brief(root), db)
-    return wrap(
-      'Create a cadet branch',
-      <>
-        <p>Choose a variation of {root.name}. Your original stays in recent projects.</p>
-        {root.layers.some((l) => l.sub) || !results.length ? (
-          <p>Open a single house with all of its symbols available to create variations.</p>
-        ) : (
-          <div className="branches">
-            {results.map(({ title, design }) => (
-              <button key={title} onClick={() => open(design)}>
-                <Thumb design={design} px={300} />
-                {title}
-              </button>
-            ))}
-          </div>
-        )}
-      </>,
-      'branchesDialog',
-    )
-  }
+  if (popup === 'cadet') return <Cadet close={close} />
   if (popup === 'combine') {
     const candidates = [...projects.map((x) => x.d), ...presets].filter(
       (s, i, list) =>

@@ -14,6 +14,10 @@ const styles = [
 ]
 const stories = [
   [
+    'Bellwater',
+    'House Bellwater, keepers of the river crossing. Our ancestors guided travellers through the mist.',
+  ],
+  [
     'Northern explorer',
     'A northern explorer found a blue dragon. The house studies ancient magic and distant stars. Midnight blue, silver and pale gold, with a prominent star.',
   ],
@@ -26,8 +30,8 @@ const stories = [
     'Forest hunters who took an oath to protect the old woods. A stag and a tree, forest green and gold. Keep it simple.',
   ],
 ]
-export function Describe({ close }) {
-  const { db, root, prefs, view, open, indexing } = useApp()
+export function Describe({ close, projects }) {
+  const { db, root, prefs, view, open, indexing, modal } = useApp()
   const [text, T] = useState(''),
     [change, C] = useState(''),
     [keep, K] = useState(false)
@@ -36,6 +40,7 @@ export function Describe({ close }) {
     [busy, B] = useState(false),
     [error, E] = useState('')
   const [prior, P] = useState([])
+  const [keepColours, setKeepColours] = useState(false)
   const [style, setStyle] = useState('sigil')
   const previews = styles.every(([, , i]) => usable(roll[i], db, failed))
   const [pages, setPages] = useState([])
@@ -73,17 +78,18 @@ export function Describe({ close }) {
     B(true)
     E('')
     try {
-      const previous = refine ? { ...result.request, focus: item.focus } : null
+      const previous = refine ? { ...(item.brief || result.request), focus: item.focus } : null
       const parent = refine ? item.design : root
       const req = localDesigner.interpret(refine ? change : text, parent, db, {
         tags: prefs.tags,
+        exactColours: keepColours,
         failed,
         lockBackground: keep,
         previous,
         style: refine ? previous.style : style,
         shape: view.shape,
       })
-      const next = await suggestShields(req, db, view.shape)
+      const next = await suggestShields(req, db, view.shape, projects)
       if (!next.candidates.length) {
         E(
           next.warnings.join(' ') ||
@@ -91,7 +97,7 @@ export function Describe({ close }) {
         )
         return
       }
-      P(refine ? [...prior, { result, selected, pages, page, keep, picks }].slice(-8) : [])
+      P(refine ? [...prior, { result, selected, pages, page, keep, picks, keepColours }].slice(-8) : [])
       setPicks([])
       setPages([next.candidates])
       setPage(0)
@@ -113,7 +119,10 @@ export function Describe({ close }) {
     >
       {!item ? (
         <>
-          <p>Tell the story behind your arms. Include any symbols, colours or details to avoid.</p>
+          <p>
+            Give a house name, homeland or founding deed. Include the figures and colours you want to
+            keep or avoid.
+          </p>
           <textarea
             autoFocus
             aria-label="House description"
@@ -166,6 +175,14 @@ export function Describe({ close }) {
               />
               Keep current background
             </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={keepColours}
+                onChange={(e) => setKeepColours(e.target.checked)}
+              />
+              Keep named colours
+            </label>
             {locks > 0 && (
               <small className="lockNote">
                 <Lock />
@@ -173,6 +190,14 @@ export function Describe({ close }) {
               </small>
             )}
           </div>
+          {!root.onlySubs &&
+            /\b(?:cadet|branch|inherit\w*|younger (?:son|daughter)|(?:second|third) (?:son|daughter|child)|father’s|mother’s)\b/i.test(
+              text,
+            ) && (
+              <button className="outline" disabled={busy || indexing} onClick={() => modal('cadet')}>
+                Create a branch of {root.name}
+              </button>
+            )}
           <button
             className="primary"
             disabled={busy || indexing || !text.trim()}
@@ -204,7 +229,11 @@ export function Describe({ close }) {
               Edit story
             </button>
             <span>{item.details}</span>
-            {result.symbolism && <small className="meaning">{result.symbolism}</small>}
+            {item.reading ? (
+              <small className="meaning">{item.design.name}</small>
+            ) : (
+              result.symbolism && <small className="meaning">{result.symbolism}</small>
+            )}
             <small>{db.local ? 'Linked library' : 'Starter artwork'}</small>
           </div>
           <div className="choiceGrid" style={{ '--options': result.candidates.length }}>
@@ -247,9 +276,20 @@ export function Describe({ close }) {
               </button>
             </div>
           )}
+          {item.similar && (
+            <small className="caution">
+              At map size this looks close to “{item.similar}” in recent projects. A different field can
+              set the houses apart.
+            </small>
+          )}
+          {item.faint && (
+            <small className="caution">
+              The figure is hard to distinguish at map size. Try a lighter or darker field.
+            </small>
+          )}
           {item.adjusted && (
             <small className="caution">
-              Some requested colours were adjusted for contrast. You can edit them in Properties.
+              Some colours changed for contrast. Select Edit story → Keep named colours to preserve them.
             </small>
           )}
           {result.warnings.map((w) => (
@@ -263,7 +303,7 @@ export function Describe({ close }) {
               aria-label="Refine the selected design"
               value={change}
               maxLength={600}
-              placeholder="Try “add a crown”, “use a chevron” or “make it darker”…"
+              placeholder="Try “add three stars”, “use a chevron” or “make it darker”…"
               onChange={(e) => C(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && change.trim() && !busy) suggest(true)
@@ -283,6 +323,7 @@ export function Describe({ close }) {
               <button
                 disabled={busy}
                 onClick={() => {
+                  setKeepColours(prior.at(-1).keepColours)
                   setPicks(prior.at(-1).picks)
                   setPages(prior.at(-1).pages)
                   setPage(prior.at(-1).page)
